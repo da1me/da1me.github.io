@@ -1,73 +1,84 @@
-# da1me.github.io
-da1me literature analysis - routines and website
+# Æterni Anima
 
-## Setup
+Santo Daime hymns to read, search and explore: <https://da1me.github.io/>
 
-Install the Python dependencies:
+The site has 64 hymnals with 2,944 different hymns, 587 of them translated into
+English. The texts come from [Nossa Irmandade](https://nossairmandade.com/), and the
+hymns belong to those who received them.
 
-```bash
-pip install -r requirements.txt
-```
+It is a static site in plain JavaScript, with no framework and no server of its own.
 
-Install the Node packages:
+## Run it on your computer
 
-```bash
-npm i
-```
-
-## Usage
-
-### Scraping
-Fetch the hymn data with:
+You need Node 22 or newer.
 
 ```bash
-make scrape
-```
-
-During development you can manually run the script from an IPython
-session:
-
-```bash
-python3.11 -m IPython
-%run scripts/getHymns.py
-```
-
-### Website
-
-Build the site once (slim corpus index + browser bundle):
-
-```bash
-npm run build
-```
-
-Then start the development web server (rebuilds the bundle on changes) with:
-
-```bash
+npm ci
 npm run dev
 ```
 
-The site is served on <http://localhost:8092/>, and is live at
-<https://da1me.github.io/>.
+Open <http://localhost:8092/>. The first start takes a few seconds longer, because it
+prepares the hymns. After you change a file in `src/`, reload the page.
 
-Run the unit tests with `npm test` and the linter with `npx standard`.
+Reading without internet is off at `localhost`, so you always see your latest changes.
+To try it, open <http://127.0.0.1:8092/> instead.
 
-## How the site is built
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Serves the site and rebuilds the code each time a page loads |
+| `npm run build` | Prepares the hymns and the code, as the published site has them |
+| `npm test` | Runs the tests. Some of them check the result of `npm run build` |
+| `npx standard` | Checks the code style (`npm run fixme` corrects most of it) |
 
-`npm run build` runs two steps:
+## Where things are
 
-- **`build:corpus`** — `scripts/buildCorpus.js` derives `hinos/corpus.json`
-  (~2MB) from the full `hinos/td.json` scrape (~18MB) by keeping only the
-  tokens the analysis needs. The page loads this slim file, so it becomes
-  interactive quickly; the full file is fetched lazily, and only when you click
-  a word to read the hymn lines it appears in.
-- **`build:js`** — bundles `src/` into `scripts/bundle.js` with browserify.
+| Path | What it is |
+| --- | --- |
+| `hinos/td.json` | Every hymn, as copied from Nossa Irmandade (18 MB) |
+| `hinos/sources.json` | The page of each hymnal on Nossa Irmandade |
+| `scripts/buildCorpus.js`, `scripts/analysis.js` | Clean the texts, tell originals from translations, and compare hymns and hymnals. They write `hinos/site/` |
+| `src/` | The site's code, one file per page in `src/views/`. It is bundled into `scripts/dist/` |
+| `src/i18n.js` | Every sentence on the site, in Portuguese and English |
+| `src/lexicon.js` | The words of each theme, their meanings in English, and the linking words left out of the counts |
+| `sw.js`, `src/offline.js` | Reading without internet |
 
-Both outputs are generated and git-ignored; regenerate them after changing
-`src/` or re-scraping.
+`hinos/site/` and `scripts/dist/` are generated and stay out of git.
 
-## Notes
+The site loads a short list first (`hinos/site/index.json`), then each hymnal when
+someone opens it, and the search only when someone searches.
 
-Signing in with Google is optional — the corpus is public and every feature
-works signed out. For sign-in to work in production, `da1me.github.io` must be
-listed under **Authentication → Settings → Authorized domains** in the Firebase
-console.
+## Publish
+
+Every push to `main` runs `.github/workflows/pages.yml`, which builds, checks and
+publishes the site.
+
+**The source has to be GitHub Actions.** Check it in the repository's Settings → Pages →
+Build and deployment → Source. With "Deploy from a branch", GitHub also publishes the
+branch as it is, without the generated files. Whichever finishes last wins, so the site
+can go blank.
+
+## Update the hymns
+
+```bash
+pip install -r requirements.txt
+make scrape
+cp "hinos/Individual Hinários.json" hinos/td.json
+npm run build && npm test
+```
+
+The scrape reads several thousand pages, so it takes a while.
+
+Saved favourites and notes point to a hymnal by its title and person, and to a hymn by
+its position. If one of those changes at the source, what people saved there no longer
+finds its hymn.
+
+## Accounts
+
+Reading, searching, favourites and notes all work without an account; favourites and
+notes then stay in the visitor's browser. An account, through Firebase, keeps them on
+all of that person's devices.
+
+- `da1me.github.io` has to be listed in the Firebase console under Authentication →
+  Settings → Authorized domains.
+- `firestore.rules` lets each person reach only their own data. After changing it, run
+  `firebase deploy --only firestore:rules`.

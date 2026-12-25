@@ -1,19 +1,25 @@
 # AGENT Instructions
 
-## Build workflow
+`README.md` explains how the site is put together.
 
-Client-side JavaScript lives in the `src/` folder. The file `scripts/bundle.js` is built from the other modules inside such folder and should not be edited directly.
+## Generated files
 
-Run `make b` to create or update `scripts/bundle.js` whenever you change the other files inside `src/`.
-Never change `scripts/bundle.js` by hand, but only update it using `make b`.
+`scripts/dist/` (from `src/`) and `hinos/site/` (from `hinos/td.json`) are generated and
+git-ignored. Never edit them by hand. Run `make b` to rebuild both after changing
+anything in `src/`, `scripts/` or `hinos/td.json`.
 
-`hinos/corpus.json` is likewise generated — `scripts/buildCorpus.js` derives it from
-`hinos/td.json`. Never edit it by hand; regenerate it with `npm run build:corpus`
-(also covered by `make b`) after re-scraping.
+## Rules that are easy to break
 
-Both generated files are git-ignored and rebuilt in CI.
+- `hymnalKey` in `src/text.js` and the position of a hymn in its hymnal identify
+  people's saved favourites and notes. Do not change how either is made.
+- `src/text.js`, `src/lexicon.js` and `src/search.js` run both in the build and in the
+  browser, so the numbers on the site match the searches they open. Keep them free of
+  browser and Node APIs.
+- Every sentence shown on the site is in `src/i18n.js`, in both languages.
+- A new file that the browser loads must also be copied in the "Stage site" step of
+  `.github/workflows/pages.yml`, and match `isOurs` in `sw.js` to work offline.
 
 ## Checks
 
-Run `npx standard` and `npm test` before committing; CI runs both and will fail the
-deploy on either.
+Run `npm run build`, `npx standard` and `npm test` before committing, in that order: some
+tests check the build. CI runs the three and does not publish if one fails.

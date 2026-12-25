@@ -12,38 +12,38 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      # 1  Set up Node so Browserify works
-      - uses: actions/setup-node@v4
+      # 1  Set up Node for the bundler
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
       # 2  Install dependencies
       - run: npm ci
 
-      # 3  Lint and test before anything ships
+      # 3  Build the site's data and the browser bundle
+      - run: npm run build
+
+      # 4  Lint and test before anything ships. The tests also check the build.
       - run: npx standard
       - run: npm test
 
-      # 4  Build the slim corpus index and the browser bundle
-      - run: npm run build
-
       # 5  Stage only the files the site actually serves.
-      #    upload-pages-artifact@v3 has no exclude input, so uploading "." would
+      #    upload-pages-artifact cannot exclude files, so uploading "." would
       #    ship the whole node_modules tree.
       - name: Stage site
         run: |
           mkdir -p _site
-          cp index.html _site/
+          cp index.html 404.html sw.js _site/
           cp -r assets _site/
-          mkdir -p _site/scripts && cp scripts/bundle.js _site/scripts/
+          mkdir -p _site/scripts && cp -r scripts/dist _site/scripts/
           mkdir -p _site/hinos
-          cp hinos/corpus.json _site/hinos/
-          cp hinos/td.json _site/hinos/
+          cp -r hinos/site _site/hinos/
+          cp hinos/td.json _site/hinos/ # offered for research on the About page
 
       # 6  Upload the static site as a Pages artefact
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
@@ -56,4 +56,4 @@ jobs:
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

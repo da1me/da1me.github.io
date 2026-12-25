@@ -1,248 +1,145 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title class="notranslate">&#x00C6;terni Anima &mdash; Hymnal Text Analysis</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Æterni Anima · Hinos do Santo Daime</title>
     <meta
       name="description"
-      content="Explore the Santo Daime hymnal corpus: word clouds, vocabulary statistics, hymnal similarity and an author affinity network."
+      content="Leia e busque quase 3 mil hinos do Santo Daime, com tradução para o inglês em muitos deles, e descubra o que cada hinário tem de próprio. Read and search Santo Daime hymns, many with an English translation."
     />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#1b1a2e" />
+    <meta name="theme-color" content="#081429" />
 
-    <link id="favicon" rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+    <script>
+      // Theme and language are settled before anything is painted.
+      (function () {
+        var root = document.documentElement
+        var lang
+        try {
+          var theme = localStorage.getItem('aeterni-theme')
+          lang = localStorage.getItem('aeterni-lang')
+        } catch (err) { /* storage is blocked: use the defaults */ }
+        if (!theme) theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        root.setAttribute('data-theme', theme)
+        if (!lang) {
+          var asked = navigator.languages || [navigator.language || 'pt']
+          lang = asked.some(function (l) { return /^pt/i.test(l) }) ? 'pt' : 'en'
+        }
+        root.lang = lang === 'en' ? 'en' : 'pt-BR'
+      })()
+    </script>
+
     <link rel="stylesheet" href="assets/style.css" />
+    <link rel="preload" href="hinos/site/index.json" as="fetch" crossorigin />
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+    <link rel="apple-touch-icon" href="assets/icon-180.png" />
+    <link rel="manifest" href="assets/site.webmanifest" />
 
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Æterni Anima — Hymnal Text Analysis" />
+    <meta property="og:site_name" content="Æterni Anima" />
+    <meta property="og:title" content="Hinos do Santo Daime para ler, buscar e explorar" />
     <meta
       property="og:description"
-      content="Explore the Santo Daime hymnal corpus: word clouds, vocabulary statistics, hymnal similarity and an author affinity network."
+      content="Quase 3 mil hinos, com busca por verso e tradução para o inglês em muitos deles."
     />
     <meta property="og:url" content="https://da1me.github.io/" />
-    <meta property="og:image" content="https://da1me.github.io/assets/favicon.svg" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://da1me.github.io/assets/og.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Lua cheia sobre a floresta e o nome Æterni Anima" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body>
-    <a class="skip-link" href="#main">Skip to content</a>
+  <body data-view="home">
+    <a class="skip" href="#view" id="skip" data-t="skip">Ir para o conteúdo</a>
 
-    <header class="site-header">
-      <div class="wrap header-inner">
-        <a class="brand" href="./">
-          <img class="brand-mark" src="assets/favicon.svg" alt="" width="28" height="28" />
-          <span class="brand-text">
-            <strong class="notranslate">&#x00C6;terni Anima</strong>
-            <small>hymnal text analysis</small>
-          </span>
+    <div class="night" id="night">
+      <div class="scene" aria-hidden="true">
+        <div class="stars"></div>
+        <div class="moon"></div>
+        <div class="forest"></div>
+      </div>
+
+      <header class="top wrap">
+        <a class="brand" href="#/">
+          <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
+            <path fill="currentColor" d="M29 4h6l-.6 9H42l3-1v8l-3-1h-7.6v7H50l3-1v8l-3-1H34.4L36 60h-8l1.6-28H14l-3 1v-8l3 1h15.6v-7H22l-3 1v-8l3 1h7.6z" />
+          </svg>
+          <span class="notranslate" translate="no">Æterni Anima</span>
         </a>
-        <div class="header-actions">
-          <button id="themeToggle" class="icon-btn" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">
-            <span aria-hidden="true">&#x25D1;</span>
-          </button>
-          <button id="googleSignIn" class="btn btn-ghost" type="button">Sign in</button>
-          <div id="userChip" class="user-chip" hidden>
-            <img id="userAvatar" class="user-avatar" alt="" width="26" height="26" />
-            <span id="userName" class="user-name"></span>
-            <button id="signOut" class="btn btn-quiet" type="button">Sign out</button>
-          </div>
-        </div>
-      </div>
-    </header>
 
-    <div id="loading" class="loading" role="status" aria-live="polite">
-      <div class="loading-inner">
-        <div class="spinner" aria-hidden="true"></div>
-        <p class="loading-text">Loading the corpus…</p>
+        <nav class="nav" data-t-label="nav.label" aria-label="Seções">
+          <a href="#/hinarios" data-t="nav.hymnals">Hinários</a>
+          <a href="#/palavras" data-t="nav.words">Palavras</a>
+          <a href="#/constelacao" data-t="nav.sky">Constelação</a>
+          <a href="#/sobre" data-t="nav.about">Sobre</a>
+        </nav>
+
+        <div class="tools">
+          <a class="tool" id="findLink" href="#/busca" data-t-label="nav.search" aria-label="Buscar">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM20 20l-4.8-4.8" /></svg>
+          </a>
+          <button class="tool" id="langBtn" type="button">EN</button>
+          <button class="tool" id="themeBtn" type="button"></button>
+          <button class="tool" id="accountBtn" type="button"><span>Entrar</span></button>
+        </div>
+      </header>
+
+      <div class="hero wrap" id="hero">
+        <h1 class="hero-title" id="heroTitle" data-t="hero.title">Hinos do Santo Daime para ler, buscar e explorar</h1>
+        <!-- Written out so the page does not jump; kept up to date by src/index.js. -->
+        <p class="hero-sub" id="heroSub">2.944 hinos em 64 hinários. 587 têm tradução para o inglês.</p>
+        <form class="search" id="searchForm" role="search" action="./">
+          <label class="sr" for="q" data-t="search.label">Buscar nos hinos</label>
+          <input
+            id="q"
+            name="q"
+            type="search"
+            enterkeyhint="search"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            placeholder="Verso, palavra ou título"
+          />
+          <button type="submit" data-t="search.button">Buscar</button>
+        </form>
+        <p class="hero-try" id="heroTry">
+          <span>Por exemplo:</span>
+          <a class="chip" href="#/busca/beija-flor">beija-flor</a>
+          <a class="chip" href="#/busca/eu%20pisei%20na%20terra%20fria">eu pisei na terra fria</a>
+          <a class="chip" href="#/busca/cruzeiro%2029">cruzeiro 29</a>
+        </p>
       </div>
+
+      <div id="banner"></div>
     </div>
 
-    <main id="main" class="wrap">
-      <section id="selectedHymnal" class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>Selected hymnal</h2>
-            <p class="panel-sub">
-              Pick a hymnal to see its vocabulary, how it compares to the corpus, and which
-              hymnals share its language.
-            </p>
-          </div>
-        </div>
-
-        <div id="selectDiv" class="picker"></div>
-
-        <div class="picker-actions">
-          <button id="favoriteBtn" class="btn btn-quiet fav-btn" type="button" aria-pressed="false">
-            <span class="fav-star" aria-hidden="true">&#x2605;</span>
-            <span id="favoriteLabel">Save to favourites</span>
-          </button>
-          <label class="check" id="favoritesOnlyWrap" hidden>
-            <input type="checkbox" id="favoritesOnly" />
-            <span>Favourites only</span>
-          </label>
-        </div>
-
-        <div id="controls" class="controls">
-          <label class="field">
-            <span class="field-label">Words shown</span>
-            <input id="wordCount" type="number" value="100" min="10" max="500" step="10" />
-          </label>
-          <label class="check">
-            <input type="checkbox" id="includeStopwords" />
-            <span>Include stop words</span>
-          </label>
-          <div class="controls-spacer"></div>
-          <button id="downloadCloud" class="btn btn-quiet" type="button" title="Download the word cloud as a PNG">
-            Download PNG
-          </button>
-          <button id="downloadCsv" class="btn btn-quiet" type="button" title="Download word frequencies as CSV">
-            Export CSV
-          </button>
-        </div>
-
-        <div id="contentContainer" class="content-grid">
-          <div id="canvasContainer" class="card canvas-card">
-            <canvas id="contentCanvas" width="1000" height="620"></canvas>
-            <button id="fullscreenBtn" class="icon-btn floating" type="button" title="View word cloud full screen" aria-label="View word cloud full screen">
-              <span aria-hidden="true">&#x26F6;</span>
-            </button>
-            <p class="canvas-hint">Click any word to read the hymn lines it appears in.</p>
-          </div>
-
-          <div class="side-column">
-            <div id="statsDiv" class="card"></div>
-            <div id="notesCard" class="card">
-              <h3>My notes</h3>
-              <div id="notesSignedOut">
-                <p class="card-note note-prompt">
-                  Sign in to save favourite hymnals and keep private notes on each one.
-                </p>
-                <button id="notesSignIn" class="btn btn-ghost" type="button">Sign in</button>
-              </div>
-              <div id="notesEditor" hidden>
-                <textarea
-                  id="noteText"
-                  rows="5"
-                  placeholder="Your notes on this hymnal…"
-                  aria-label="Your notes on this hymnal"
-                ></textarea>
-                <p id="noteStatus" class="note-status" role="status"></p>
-              </div>
-            </div>
-            <div id="topWordsDiv" class="card"></div>
-            <div id="similarDiv" class="card"></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="corpusOverview" class="panel">
-        <div class="panel-head">
-          <div>
-            <h2>Corpus overview</h2>
-            <p class="panel-sub">
-              The whole collection at a glance, and how authors cluster by shared vocabulary.
-            </p>
-          </div>
-        </div>
-
-        <div id="corpusContainer" class="corpus-grid">
-          <div class="side-column">
-            <div id="corpusStats" class="card"></div>
-            <div id="corpusComparison" class="card"></div>
-          </div>
-
-          <div id="networkContainer" class="card network-card">
-            <div class="card-head">
-              <h3>Author affinity network</h3>
-              <button id="networkFullscreenBtn" class="icon-btn" type="button" title="View network full screen" aria-label="View network full screen">
-                <span aria-hidden="true">&#x26F6;</span>
-              </button>
-            </div>
-            <div id="authorNetwork" class="network-canvas"></div>
-            <div id="networkControls" class="network-controls">
-              <label class="field field-inline" for="jaccardThreshold">
-                <span class="field-label">Similarity threshold</span>
-                <input id="jaccardThreshold" type="range" min="0" max="1" step="0.01" value="0.27" />
-                <output id="thresholdValue" class="field-value">0.27</output>
-              </label>
-              <p class="network-hint">
-                Drag nodes to rearrange, scroll to zoom. Thicker links mean more shared vocabulary.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+    <main id="view" tabindex="-1">
+      <noscript>
+        <p class="wrap notice">
+          Este site precisa de JavaScript para mostrar os hinos. As letras também estão em
+          <a href="https://nossairmandade.com/hinarios/individual">nossairmandade.com</a>.
+        </p>
+      </noscript>
     </main>
 
-    <footer class="site-footer">
-      <div class="wrap">
-        <p>
-          Æterni Anima · hymnal literature analysis ·
-          <a href="https://github.com/da1me/da1me.github.io">source on GitHub</a>
+    <footer class="foot">
+      <div class="wrap foot-in">
+        <p data-t="foot.credit">
+          Letras do Nossa Irmandade. Os hinos pertencem a quem os recebeu.
+        </p>
+        <p class="foot-links">
+          <a href="#/sobre" data-t="foot.about">Sobre este site</a>
+          <a href="https://nossairmandade.com/">Nossa Irmandade</a>
+          <a href="https://github.com/da1me/da1me.github.io" data-t="foot.code">Código no GitHub</a>
         </p>
       </div>
     </footer>
 
-    <div id="authModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="authTitle" hidden>
-      <div class="modal-content modal-narrow">
-        <button class="close" type="button" aria-label="Close">&times;</button>
-        <h3 id="authTitle">Sign in</h3>
-        <p class="modal-meta">
-          Accounts are only used to save your favourite hymnals and private notes. The
-          corpus itself stays free to browse.
-        </p>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-        <div class="auth-tabs" role="tablist">
-          <button class="auth-tab is-active" type="button" data-mode="signin" role="tab">
-            Sign in
-          </button>
-          <button class="auth-tab" type="button" data-mode="signup" role="tab">
-            Create account
-          </button>
-        </div>
-
-        <button id="googleAuthBtn" class="btn btn-google" type="button">
-          Continue with Google
-        </button>
-
-        <div class="auth-divider"><span>or use your email</span></div>
-
-        <form id="authForm" novalidate>
-          <label class="field">
-            <span class="field-label">Email</span>
-            <input id="authEmail" type="email" autocomplete="email" required />
-          </label>
-          <label class="field">
-            <span class="field-label">Password</span>
-            <input
-              id="authPassword"
-              type="password"
-              autocomplete="current-password"
-              minlength="6"
-              required
-            />
-          </label>
-
-          <p id="authError" class="auth-error" role="alert" hidden></p>
-          <p id="authNotice" class="auth-notice" role="status" hidden></p>
-
-          <button id="authSubmit" class="btn btn-primary" type="submit">Sign in</button>
-          <button id="authReset" class="btn btn-link" type="button">
-            Forgot your password?
-          </button>
-        </form>
-      </div>
-    </div>
-
-    <div id="wordModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalWord" hidden>
-      <div class="modal-content">
-        <button class="close" type="button" aria-label="Close">&times;</button>
-        <h3 id="modalWord"></h3>
-        <div id="modalBody" class="modal-body"></div>
-      </div>
-    </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
-    <script src="scripts/bundle.js" defer></script>
+    <script type="module" src="scripts/dist/index.js"></script>
   </body>
 </html>

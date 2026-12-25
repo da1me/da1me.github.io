@@ -65,6 +65,7 @@ def download_hinario(url, save_hino=False):
     hinario = {
         'person': soup.select('.breadcrumb li:nth-last-of-type(2) a')[0].get_text().strip(),
         'title': soup.select('.page_breadcrumbs h2')[0].find(string=True, recursive=False).get_text().strip(),
+        'url': url,
         'hinos': []
     }
 
@@ -116,6 +117,7 @@ def download_hino(url, hinario=''):
         'hinario': hinario,
         'index': index,
         'title': soup.select('.hymn-title h5')[0].get_text().strip(),
+        'url': url,
         'verses': [],
         'tokens': {},
         }

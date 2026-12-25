@@ -1,0 +1,41 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { parseRoute, wholeKey } from '../src/routes.js'
+import { homeLink, hymnalLink, hymnLink, searchLink, hymnId, readId } from '../src/links.js'
+
+test('every link leads back to what it names', () => {
+  assert.deepEqual(parseRoute(homeLink()), { name: 'home' })
+  assert.deepEqual(parseRoute(homeLink('palavras')), { name: 'home', section: 'palavras' })
+  assert.deepEqual(parseRoute(hymnalLink('o-cruzeiro')), { name: 'hymnal', key: 'o-cruzeiro' })
+  assert.deepEqual(parseRoute(hymnLink('o-cruzeiro', 28)), { name: 'hymn', key: 'o-cruzeiro', at: '29' })
+  for (const q of ['mãe', 'a/b', '100%', 'quem? eu', 'a#b&em=c']) {
+    assert.deepEqual(parseRoute(searchLink(q)), { name: 'search', q, key: '' })
+    assert.deepEqual(parseRoute(searchLink(q, 'o-cruzeiro')), { name: 'search', q, key: 'o-cruzeiro' })
+  }
+  assert.deepEqual(parseRoute(searchLink('')), { name: 'search', q: '', key: '' })
+})
+
+test('other addresses', () => {
+  assert.equal(parseRoute('').name, 'home')
+  assert.equal(parseRoute('#favoritos').name, 'home')
+  assert.equal(parseRoute('#/favoritos').name, 'saved')
+  assert.equal(parseRoute('#/sobre').name, 'about')
+  assert.equal(parseRoute('#/nada').name, 'missing')
+  assert.equal(parseRoute('#/hinario').name, 'missing')
+  assert.equal(parseRoute('#/hinario/a/1/2').name, 'missing')
+  assert.equal(parseRoute('#/busca/%E0%A4%A').name, 'missing')
+})
+
+test('the title alone is enough to find a hymnal', () => {
+  const keys = ['o-cruzeiro-mestre-irineu', 'o-cruzeirinho-padrinho-alfredo', 'nova-era-padrinho-alfredo', 'nova-alianca-padrinho-paulo-roberto']
+  assert.equal(wholeKey(keys, 'o-cruzeiro'), 'o-cruzeiro-mestre-irineu')
+  assert.equal(wholeKey(keys, 'nova-era-padrinho-alfredo'), 'nova-era-padrinho-alfredo')
+  assert.equal(wholeKey(keys, 'nova'), 'nova')
+  assert.equal(wholeKey(keys, 'o-cruzeir'), 'o-cruzeir')
+})
+
+test('saved items keep the hymnal and the position', () => {
+  assert.equal(hymnId('o-cruzeiro', 28), 'o-cruzeiro#29')
+  assert.deepEqual(readId('o-cruzeiro#29'), { key: 'o-cruzeiro', i: 28 })
+  assert.deepEqual(readId('o-cruzeiro'), { key: 'o-cruzeiro', i: -1 })
+})

@@ -1,287 +1,304 @@
-import $ from 'jquery'
-import { setupAuth } from './auth.js'
-import {
-  setupUI,
-  getWordcloudOptions,
-  hideLoading,
-  downloadCanvasPng,
-  downloadFrequencyCsv
-} from './ui.js'
-import { plotWordcloud } from './wordcloud.js'
-import {
-  collectTokenSet,
-  computeCorpusStats,
-  updateCorpusStats,
-  updateStats,
-  updateSimilarHinarios,
-  computeCorpusComparison,
-  updateCorpusComparison,
-  updateTopWords
-} from './stats.js'
-import { computeAuthorSets, drawAuthorNetwork, highlightAuthor } from './network.js'
-import { showConcordance } from './concordance.js'
-import {
-  loadUserData,
-  hymnalKey,
-  isSignedIn,
-  isFavorite,
-  toggleFavorite,
-  getNote,
-  saveNote
-} from './userdata.js'
+import { h, fill, icon, store } from './dom.js'
+import { t, getLang, setLang } from './i18n.js'
+import { loadIndex } from './data.js'
+import { searchLink } from './links.js'
+import { parseRoute, wholeKey } from './routes.js'
+import { createSaved } from './saved.js'
+import { createAccount } from './account.js'
+import { startOffline } from './offline.js'
+import { homeView } from './views/home.js'
+import { hymnalView } from './views/hymnal.js'
+import { hymnView } from './views/hymn.js'
+import { searchView, exampleLinks, warmUp } from './views/search.js'
+import { savedView } from './views/saved.js'
+import { aboutView } from './views/about.js'
+import { failure, missing, refreshSaved } from './views/parts.js'
 
-window.jQuery = $
+setLang(document.documentElement.lang)
 
-let hinarios = []
-let hinarioSets = []
-let corpusStats
-let authorSets
-let currentIndex = 0
-let currentList = []
-
-const currentHinario = () => hinarios[currentIndex]
-
-function openWord (word, count) {
-  const hinario = currentHinario()
-  if (hinario) showConcordance(word, count, hinario)
+const views = {
+  home: homeView,
+  hymnal: hymnalView,
+  hymn: hymnView,
+  search: searchView,
+  saved: savedView,
+  about: aboutView,
+  missing
 }
 
-function updateWordcloud () {
-  const hinario = currentHinario()
-  if (!hinario) return
-  currentList = plotWordcloud(hinario, getWordcloudOptions(), openWord)
-  updateTopWords(currentList, openWord)
+const $ = id => document.getElementById(id)
+const root = document.documentElement
+const main = $('view')
+const banner = $('banner')
+const box = $('q')
+
+const app = { index: null, saved: createSaved(store), found: null, signIn: () => account.signIn() }
+
+/* Pages. Each history entry keeps its page, so going back is instant and finds
+   the lists, filters and scroll position as they were left. */
+
+const pages = new Map()
+let current = null
+let currentId = ''
+let latest = 0
+
+let places
+try {
+  places = new Map(JSON.parse(window.sessionStorage.getItem('aeterni-places')))
+} catch (err) {
+  places = new Map()
 }
 
-/** Reflect the current hymnal's saved state in the favourite button and notes. */
-function renderUserState () {
-  const hinario = currentHinario()
-  const signedIn = isSignedIn()
+const forgetOldest = (map, most) => {
+  if (map.size > most) map.delete(map.keys().next().value)
+}
 
-  $('#favoritesOnlyWrap').attr('hidden', !signedIn)
-  $('#notesSignedOut').attr('hidden', signedIn)
-  $('#notesEditor').attr('hidden', !signedIn)
+/** Note how far down the current page the reader is. */
+function rememberPlace () {
+  if (!currentId) return
+  places.delete(currentId)
+  places.set(currentId, window.scrollY)
+  forgetOldest(places, 60)
+}
 
-  const btn = $('#favoriteBtn').prop('disabled', !signedIn)
-  if (!signedIn) {
-    btn.attr('aria-pressed', 'false').attr('title', 'Sign in to save favourites')
-    $('#favoriteLabel').text('Save to favourites')
-    $('#favoritesOnly').prop('checked', false)
-    return
+function attach (page) {
+  if (page !== current) {
+    current = page
+    document.body.dataset.view = page.name
+    fill(banner, page.banner)
+    fill(main, page.node)
+    if (page.refresh) page.refresh()
+    refreshSaved(main)
+    refreshSaved(banner)
   }
-
-  const key = hymnalKey(hinario)
-  const fav = isFavorite(key)
-  btn
-    .attr('aria-pressed', String(fav))
-    .attr('title', fav ? 'Remove from favourites' : 'Save to favourites')
-  $('#favoriteLabel').text(fav ? 'In your favourites' : 'Save to favourites')
-
-  // Do not clobber what the user is mid-way through typing.
-  if (!$('#noteText').is(':focus')) $('#noteText').val(getNote(key))
-  $('#noteStatus').removeClass('is-error').text('')
+  document.querySelectorAll('.nav a').forEach(a => {
+    if (a.hash === window.location.hash) a.setAttribute('aria-current', 'page')
+    else a.removeAttribute('aria-current')
+  })
 }
 
-function selectHinario (index, { scroll = false } = {}) {
-  if (!hinarios[index]) return
-  currentIndex = index
-  $('#mselect').val(String(index))
+/** Where the reader lands: the same spot when going back, else the top or a section. */
+function land (page, { section, isReturn }) {
+  const target = section && $(section)
+  const heading = target ? target.querySelector('h2') : document.querySelector('#banner h1, #view h1') || $('heroTitle')
+  if (isReturn) window.scrollTo(0, places.get(currentId) || 0)
+  else if (target) target.scrollIntoView()
+  else window.scrollTo(0, 0)
 
-  const hinario = currentHinario()
-  updateWordcloud()
-  renderUserState()
-  updateStats(hinario)
-  updateSimilarHinarios(index, hinarioSets, hinarios, i =>
-    selectHinario(i, { scroll: true })
-  )
-  highlightAuthor(hinario.person)
-  if (corpusStats) updateCorpusComparison(computeCorpusComparison(hinario, corpusStats))
-
-  if (scroll) {
-    document.getElementById('selectedHymnal').scrollIntoView({ behavior: 'smooth' })
+  if (isReturn && page.focused && page.focused.isConnected) page.focused.focus({ preventScroll: true })
+  else {
+    heading.setAttribute('tabindex', '-1')
+    heading.focus({ preventScroll: true })
   }
 }
 
-setupUI({
-  onControlsChange: updateWordcloud,
-  onThemeChange: () => {
-    updateWordcloud()
-    if (authorSets) drawAuthorNetwork(authorSets)
-  }
-})
+/**
+ * Show the page for the current address. `typing` leaves focus and scroll alone;
+ * `isFirst` is the page the visitor arrived on.
+ */
+async function navigate ({ typing = false, isFirst = false } = {}) {
+  if (!app.index) return start()
+  // The last scroll may not have been reported yet when a link is tapped.
+  rememberPlace()
+  const route = parseRoute(window.location.hash)
+  if (route.key) route.key = wholeKey(app.index.hymnals.map(x => x.k), route.key)
+  const run = ++latest
+  const known = window.history.state && window.history.state.id
+  const id = known || `${Date.now().toString(36)}-${run}`
+  if (!known) window.history.replaceState({ id }, '')
 
-// Signing in only adds favourites and notes on top of the public corpus, so the
-// page never waits on auth before rendering.
-setupAuth(user => {
-  loadUserData(user).then(() => {
-    if (hinarios.length) {
-      renderUserState()
-      decorateOptions()
-      applyPickerFilter()
+  const active = document.activeElement
+  if (current && (main.contains(active) || banner.contains(active))) current.focused = active
+
+  let page = pages.get(id)
+  const staying = current && current.name === route.name && (route.name === 'home' || route.name === 'search')
+  if (!page && staying) page = current
+  const waiting = setTimeout(() => root.classList.add('is-loading'), 200)
+  try {
+    if (!page) {
+      page = await views[route.name](app, route)
+      page.name = route.name
+      if (run !== latest) return
     }
-  })
-})
-
-$('#favoriteBtn').on('click', () => {
-  if (!isSignedIn()) return
-  const key = hymnalKey(currentHinario())
-  toggleFavorite(key)
-    .then(() => {
-      renderUserState()
-      decorateOptions()
-      applyPickerFilter()
-    })
-    .catch(err => {
-      console.warn('Could not save favourite:', err)
-      $('#noteStatus').addClass('is-error').text('Could not save that. Check your connection.')
-    })
-})
-
-$('#favoritesOnly').on('change', applyPickerFilter)
-
-// Autosave notes shortly after typing stops, and immediately on blur.
-let noteTimer
-function flushNote () {
-  clearTimeout(noteTimer)
-  if (!isSignedIn()) return
-  const key = hymnalKey(currentHinario())
-  const text = $('#noteText').val()
-  if (text.trim() === getNote(key)) return
-  $('#noteStatus').removeClass('is-error').text('Saving…')
-  saveNote(key, text)
-    .then(() => $('#noteStatus').text('Saved'))
-    .catch(err => {
-      console.warn('Could not save note:', err)
-      $('#noteStatus').addClass('is-error').text('Could not save. Check your connection.')
-    })
-}
-
-$('#noteText').on('input', () => {
-  clearTimeout(noteTimer)
-  noteTimer = setTimeout(flushNote, 900)
-})
-$('#noteText').on('blur', flushNote)
-
-/** Mark favourited hymnals with a star in the picker. */
-function decorateOptions () {
-  const signedIn = isSignedIn()
-  $('#mselect')
-    .children('option')
-    .each(function () {
-      const option = $(this)
-      const h = hinarios[Number(option.val())]
-      const star = signedIn && isFavorite(hymnalKey(h)) ? '★ ' : ''
-      option.text(`${star}${h.title} — ${h.person}`)
-    })
-}
-
-/** Narrow the picker by the search box and the favourites-only checkbox. */
-function applyPickerFilter () {
-  const select = $('#mselect')
-  if (!select.length) return
-
-  const q = ($('#hymnalSearch').val() || '').trim().toLowerCase()
-  const favOnly = isSignedIn() && $('#favoritesOnly').is(':checked')
-  let firstMatch = -1
-
-  select.children('option').each(function () {
-    const option = $(this)
-    const h = hinarios[Number(option.val())]
-    const matchesText = !q || option.data('search').includes(q)
-    const matchesFav = !favOnly || isFavorite(hymnalKey(h))
-    const hit = matchesText && matchesFav
-    option.prop('hidden', !hit)
-    if (hit && firstMatch === -1) firstMatch = Number(option.val())
-  })
-
-  // Keep the select showing something valid as the list narrows.
-  if (firstMatch !== -1 && select.children('option:selected').prop('hidden')) {
-    selectHinario(firstMatch)
+    pages.set(id, page)
+    forgetOldest(pages, 12)
+    attach(page)
+    currentId = id
+    if (page.update) await page.update(route)
+    if (run !== latest) return
+  } catch (err) {
+    if (run !== latest) return
+    console.warn('Could not load the page:', err)
+    pages.delete(id)
+    attach({ ...failure(() => navigate()), name: 'error' })
+  } finally {
+    clearTimeout(waiting)
+    if (run === latest) root.classList.remove('is-loading')
   }
+
+  document.title = [current.title, current.title ? 'Æterni Anima' : `Æterni Anima · ${t('title')}`].filter(Boolean).join(' · ')
+  if (document.activeElement !== box) box.value = route.name === 'search' ? route.q : ''
+  if (typing) return
+  if (isFirst && !known && !route.section) return
+  land(current, { section: route.section, isReturn: Boolean(known) })
 }
 
-/** Build the searchable hymnal picker. */
-function buildPicker () {
-  const div = $('#selectDiv').empty()
+/* Search box: results appear while typing, and Back leaves the search as a whole. */
 
-  $('<label/>', { for: 'mselect' }).text('Hymnal').appendTo(div)
-  const select = $('<select/>', { id: 'mselect' })
-    .attr('title', 'Select a hymnal to analyse')
-    .appendTo(div)
-    .on('change', e => selectHinario(Number(e.currentTarget.value)))
+let typingTimer
 
-  $('<input/>', {
-    id: 'hymnalSearch',
-    type: 'search',
-    placeholder: 'Filter by title or author…',
-    'aria-label': 'Filter hymnals by title or author'
-  })
-    .appendTo(div)
-    .on('input', applyPickerFilter)
-
-  hinarios.forEach((h, i) => {
-    $('<option/>')
-      .val(i)
-      .text(`${h.title} — ${h.person}`)
-      .data('search', `${h.title} ${h.person}`.toLowerCase())
-      .appendTo(select)
-  })
-
-  return select
+function search () {
+  clearTimeout(typingTimer)
+  const route = parseRoute(window.location.hash)
+  const searching = route.name === 'search'
+  const q = box.value.trim()
+  if (!q && !searching) return
+  const hash = searchLink(q, searching && route.key)
+  if (searching && route.q === q) return
+  if (searching) window.history.replaceState(window.history.state, '', hash)
+  else window.history.pushState(null, '', hash)
+  if (!searching) window.scrollTo(0, 0)
+  navigate({ typing: true })
 }
 
-function showLoadError (message) {
-  $('#loading').removeClass('is-hidden').find('.loading-inner').html('')
-  $('<p/>', { class: 'loading-text' }).text(message).appendTo('#loading .loading-inner')
+box.addEventListener('input', () => {
+  clearTimeout(typingTimer)
+  typingTimer = setTimeout(search, 160)
+})
+box.addEventListener('focus', () => { if (app.index) warmUp() })
+$('searchForm').addEventListener('submit', e => {
+  e.preventDefault()
+  search()
+  if (!box.value.trim()) return box.focus()
+  // Put the phone's keyboard away, so the results can be seen.
+  box.blur()
+})
+$('findLink').addEventListener('click', () => setTimeout(() => box.focus(), 0))
+
+/* Language and theme. */
+
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)')
+
+function paintTheme () {
+  const dark = root.dataset.theme === 'dark'
+  const button = $('themeBtn')
+  fill(button, icon(dark ? 'sun' : 'moon'))
+  button.setAttribute('aria-label', t(dark ? 'theme.light' : 'theme.dark'))
+  button.title = t(dark ? 'theme.light' : 'theme.dark')
 }
 
-fetch('hinos/corpus.json')
-  .then(res => {
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    return res.json()
-  })
-  .then(data => {
-    hinarios = data.hinarios || []
-    if (!hinarios.length) {
-      showLoadError('The corpus is empty. Run `npm run build` to regenerate it.')
+$('themeBtn').addEventListener('click', () => {
+  const next = root.dataset.theme === 'dark' ? 'light' : 'dark'
+  root.dataset.theme = next
+  // Back to the system's own choice: follow it again.
+  store.set('aeterni-theme', (next === 'dark') === systemDark.matches ? null : next)
+  paintTheme()
+})
+systemDark.addEventListener('change', () => {
+  if (store.get('aeterni-theme')) return
+  root.dataset.theme = systemDark.matches ? 'dark' : 'light'
+  paintTheme()
+})
+
+function translate () {
+  document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t) })
+  document.querySelectorAll('[data-t-label]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tLabel)))
+  box.placeholder = t('search.placeholder')
+  $('langBtn').textContent = t('lang.short')
+  $('langBtn').title = t('lang.switch')
+  $('langBtn').setAttribute('aria-label', t('lang.switch'))
+  $('langBtn').lang = getLang() === 'en' ? 'pt-BR' : 'en'
+  fill($('heroTry'), h('span', null, t('search.try')), exampleLinks())
+  if (app.index) $('heroSub').textContent = t('hero.sub', app.index.totals)
+  paintTheme()
+  root.classList.add('is-ready')
+}
+
+$('langBtn').addEventListener('click', () => {
+  setLang(getLang() === 'en' ? 'pt' : 'en', true)
+  translate()
+  account.translate()
+  pages.clear()
+  current = null
+  navigate({ typing: true })
+})
+
+/* Keyboard: arrows turn the page of a hymn, "/" goes to the search. */
+
+document.addEventListener('keydown', e => {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return
+  if (document.querySelector('dialog[open]') || e.target.closest('input, textarea, select')) return
+  const link = current && current.keys && current.keys[e.key]
+  if (link) window.location.hash = link
+  if (e.key === '/') {
+    e.preventDefault()
+    if (!['home', 'search'].includes(document.body.dataset.view)) window.location.hash = searchLink('')
+    setTimeout(() => box.focus(), 0)
+  }
+})
+
+$('skip').addEventListener('click', e => {
+  e.preventDefault()
+  main.focus()
+  main.scrollIntoView()
+})
+
+/* Start. */
+
+const account = createAccount({
+  saved: app.saved,
+  changed () {
+    if (!current) return
+    if (current.name === 'saved') {
+      pages.clear()
+      current = null
+      navigate({ typing: true })
       return
     }
+    if (current.refresh) current.refresh()
+    refreshSaved(document)
+  }
+})
 
-    hinarioSets = hinarios.map(collectTokenSet)
-    corpusStats = computeCorpusStats(hinarios)
-    authorSets = computeAuthorSets(hinarios)
-    updateCorpusStats(corpusStats)
+window.history.scrollRestoration = 'manual'
+window.addEventListener('popstate', () => navigate())
+window.addEventListener('scroll', rememberPlace, { passive: true })
+window.addEventListener('pagehide', () => {
+  try {
+    window.sessionStorage.setItem('aeterni-places', JSON.stringify([...places]))
+  } catch (err) { /* only the scroll position is lost */ }
+})
 
-    buildPicker()
-    decorateOptions()
+async function open () {
+  try {
+    app.index = await loadIndex()
+  } catch (err) {
+    console.warn('Could not load the hymnals:', err)
+    attach({ ...failure(start), name: 'error' })
+    return
+  }
+  $('heroSub').textContent = t('hero.sub', app.index.totals)
+  await navigate({ isFirst: true })
+  account.resume().catch(err => console.warn('Accounts are not available:', err))
+  // The page comes first; getting ready for offline reading can wait.
+  setTimeout(() => {
+    startOffline(app.index).catch(err => console.warn('Offline reading is not available:', err))
+  }, 1000)
+}
 
-    const redrawNetwork = () => drawAuthorNetwork(authorSets)
-    document.addEventListener('fullscreenchange', redrawNetwork)
+let opening = null
 
-    // Debounce resize so dragging a window edge does not re-run the simulation
-    // on every frame.
-    let resizeTimer
-    window.addEventListener('resize', () => {
-      clearTimeout(resizeTimer)
-      resizeTimer = setTimeout(() => {
-        redrawNetwork()
-        updateWordcloud()
-      }, 250)
-    })
+/** Load the list of hymnals, which every page needs, and show the page. */
+function start () {
+  opening = opening || open().finally(() => { opening = null })
+  return opening
+}
 
-    $('#jaccardThreshold').on('input', e =>
-      $('#thresholdValue').text(Number(e.currentTarget.value).toFixed(2))
-    )
-    $('#jaccardThreshold').on('change', redrawNetwork)
+// On a slow connection people type before this code arrives. A search already
+// sent comes back as "?q=", and one still in the box is picked up here.
+const sent = new URLSearchParams(window.location.search).get('q')
+if (sent) window.history.replaceState(null, '', `${window.location.pathname}${searchLink(sent)}`)
 
-    $('#downloadCloud').on('click', () => downloadCanvasPng(currentHinario()))
-    $('#downloadCsv').on('click', () => downloadFrequencyCsv(currentHinario(), currentList))
-
-    redrawNetwork()
-    selectHinario(0)
-    hideLoading()
-  })
-  .catch(err => {
-    console.error('Could not load the corpus:', err)
-    showLoadError('Could not load the corpus. Please refresh to try again.')
-  })
+translate()
+if (document.activeElement === box && box.value.trim()) search()
+start()
