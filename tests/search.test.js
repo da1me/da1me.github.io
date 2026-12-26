@@ -42,6 +42,23 @@ test('a small typing mistake is corrected, and said so', () => {
   assert.deepEqual(titles(result), ['Juramidam'])
 })
 
+test('two swapped letters are one mistake', () => {
+  assert.equal(search.find('claor').corrected, 'calor')
+  assert.equal(search.find('jadrim').corrected, 'jardim')
+  assert.equal(search.find('clxor').corrected, '')
+})
+
+test('among words equally near, the same first letter comes before the commonest', () => {
+  const { find } = createSearch([[
+    ['1', 'Assim Seja', 'Assim seja'],
+    ['2', 'Seja', 'Que assim seja'],
+    ['3', 'Beija-flor', 'Beija-flor voou']
+  ]])
+  const result = find('beja flor')
+  assert.equal(result.corrected, 'beija flor')
+  assert.deepEqual(titles(result), ['Beija-flor'])
+})
+
 test('a hymn in two hymnals is listed once and counted in both', () => {
   const result = search.find('calor')
   assert.equal(result.matches.length, 1)

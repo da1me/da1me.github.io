@@ -6,19 +6,25 @@ import { forms, isFoldedStopWord } from './lexicon.js'
 const SEP = ' | '
 const pad = s => ` ${s} `
 
-/** Edit distance, giving up once it exceeds `max`. */
+/**
+ * How many slips apart two words are: a letter added, left out or changed, or two
+ * neighbours swapped. Gives up once it exceeds `max`.
+ */
 function distance (a, b, max) {
   if (Math.abs(a.length - b.length) > max) return max + 1
+  let before = []
   let prev = Array.from({ length: b.length + 1 }, (_, i) => i)
   for (let i = 1; i <= a.length; i++) {
     const row = [i]
-    let best = i
     for (let j = 1; j <= b.length; j++) {
       const cost = a[i - 1] === b[j - 1] ? 0 : 1
       row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + cost)
-      if (row[j] < best) best = row[j]
+      const swapped = i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]
+      if (swapped) row[j] = Math.min(row[j], before[j - 2] + 1)
     }
-    if (best > max) return max + 1
+    // A swap looks two rows back, so both rows must be past the limit.
+    if (Math.min(...row) > max && Math.min(...prev) >= max) return max + 1
+    before = prev
     prev = row
   }
   return prev[b.length]
@@ -59,19 +65,22 @@ export function createSearch (data) {
 
   const known = [...vocabulary.keys()]
 
+  /**
+   * The word someone most likely meant: the fewest slips, then the same first
+   * letter, which people seldom miss, then the commonest. "Beja" is "beija", not "seja".
+   */
   function closest (word) {
     const max = word.length >= 7 ? 2 : word.length >= 4 ? 1 : 0
     if (!max) return ''
     let best = ''
-    let bestDistance = max + 1
+    let least = Infinity
     known.forEach(candidate => {
-      const d = distance(word, candidate, max)
-      if (
-        d < bestDistance ||
-        (d === bestDistance && best && vocabulary.get(candidate) > vocabulary.get(best))
-      ) {
+      const slips = distance(word, candidate, max)
+      if (slips > max) return
+      const miss = slips + (candidate[0] === word[0] ? 0 : 0.5)
+      if (miss < least || (miss === least && vocabulary.get(candidate) > vocabulary.get(best))) {
         best = candidate
-        bestDistance = d
+        least = miss
       }
     })
     return best
