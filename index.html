@@ -58,8 +58,6 @@
     <div class="night" id="night">
       <div class="scene" aria-hidden="true">
         <div class="stars"></div>
-        <div class="moon"></div>
-        <div class="forest"></div>
       </div>
 
       <header class="top wrap">
@@ -75,6 +73,10 @@
           <a href="#/palavras" data-t="nav.words">Palavras</a>
           <a href="#/constelacao" data-t="nav.sky">Constelação</a>
           <a href="#/sobre" data-t="nav.about">Sobre</a>
+          <a class="nav-saved" id="savedLink" href="#/favoritos" data-t-label="saved.title" aria-label="Favoritos e notas">
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.85-4.2 4.1 1 5.8L12 16.9l-5.2 2.75 1-5.8-4.2-4.1 5.8-.85z"/></svg>
+            <span data-t="nav.saved">Favoritos</span>
+          </a>
         </nav>
 
         <div class="tools">
@@ -88,11 +90,12 @@
       </header>
 
       <div class="hero wrap" id="hero">
-        <h1 class="hero-title" id="heroTitle" data-t="hero.title">Hinos do Santo Daime para ler, buscar e explorar</h1>
+        <h1 class="hero-title" id="heroTitle" data-t="title">Hinos do Santo Daime</h1>
         <!-- Written out so the page does not jump; kept up to date by src/index.js. -->
-        <p class="hero-sub" id="heroSub">2.944 hinos em 64 hinários. 587 têm tradução para o inglês.</p>
+        <p class="hero-sub" id="heroSub"><span>2.944 hinos</span><span>64 hinários</span><span>587 traduções em inglês</span></p>
         <form class="search" id="searchForm" role="search" action="./">
           <label class="sr" for="q" data-t="search.label">Buscar nos hinos</label>
+          <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
           <input
             id="q"
             name="q"
@@ -106,7 +109,7 @@
           <button type="submit" data-t="search.button">Buscar</button>
         </form>
         <p class="hero-try" id="heroTry">
-          <span>Por exemplo:</span>
+          <span>Experimente</span>
           <a class="chip" href="#/busca/beija-flor">beija-flor</a>
           <a class="chip" href="#/busca/eu%20pisei%20na%20terra%20fria">eu pisei na terra fria</a>
           <a class="chip" href="#/busca/cruzeiro%2029">cruzeiro 29</a>
@@ -138,6 +141,9 @@
       </div>
     </footer>
 
+    <button type="button" id="toTop" class="icon-btn" data-t-label="nav.top" hidden>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>
+    </button>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <script type="module" src="scripts/dist/index.js"></script>

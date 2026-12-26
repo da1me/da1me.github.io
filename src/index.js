@@ -63,11 +63,13 @@ function rememberPlace () {
 
 function attach (page) {
   if (page !== current) {
+    if (current && current.detach) current.detach()
     current = page
     document.body.dataset.view = page.name
     fill(banner, page.banner)
     fill(main, page.node)
     if (page.refresh) page.refresh()
+    if (page.attach) page.attach()
     refreshSaved(main)
     refreshSaved(banner)
   }
@@ -75,6 +77,7 @@ function attach (page) {
     if (a.hash === window.location.hash) a.setAttribute('aria-current', 'page')
     else a.removeAttribute('aria-current')
   })
+  updateTopButton()
 }
 
 /** Where the reader lands: the same spot when going back, else the top or a section. */
@@ -96,7 +99,8 @@ function land (page, { section, isReturn }) {
  * Show the page for the current address. `typing` leaves focus and scroll alone;
  * `isFirst` is the page the visitor arrived on.
  */
-async function navigate ({ typing = false, isFirst = false } = {}) {
+async function navigate ({ typing = false, isFirst = false, rebuild = false } = {}) {
+  if (!typing) clearTimeout(typingTimer)
   if (!app.index) return start()
   // The last scroll may not have been reported yet when a link is tapped.
   rememberPlace()
@@ -111,7 +115,7 @@ async function navigate ({ typing = false, isFirst = false } = {}) {
   if (current && (main.contains(active) || banner.contains(active))) current.focused = active
 
   let page = pages.get(id)
-  const staying = current && current.name === route.name && (route.name === 'home' || route.name === 'search')
+  const staying = !rebuild && current && current.name === route.name && (route.name === 'home' || route.name === 'search')
   if (!page && staying) page = current
   const waiting = setTimeout(() => root.classList.add('is-loading'), 200)
   try {
@@ -120,10 +124,12 @@ async function navigate ({ typing = false, isFirst = false } = {}) {
       page.name = route.name
       if (run !== latest) return
     }
-    pages.set(id, page)
+    // Notes or stars may change in the reader while the saved list is closed.
+    if (route.name !== 'saved') pages.set(id, page)
     forgetOldest(pages, 12)
     attach(page)
     currentId = id
+    if (!typing || document.activeElement !== box) box.value = route.name === 'search' ? route.q : ''
     if (page.update) await page.update(route)
     if (run !== latest) return
   } catch (err) {
@@ -137,7 +143,6 @@ async function navigate ({ typing = false, isFirst = false } = {}) {
   }
 
   document.title = [current.title, current.title ? 'Æterni Anima' : `Æterni Anima · ${t('title')}`].filter(Boolean).join(' · ')
-  if (document.activeElement !== box) box.value = route.name === 'search' ? route.q : ''
   if (typing) return
   if (isFirst && !known && !route.section) return
   land(current, { section: route.section, isReturn: Boolean(known) })
@@ -200,16 +205,22 @@ systemDark.addEventListener('change', () => {
   paintTheme()
 })
 
+function showTotals () {
+  fill($('heroSub'), t('hero.sub', app.index.totals).map(stat => h('span', null, stat)))
+}
+
 function translate () {
   document.querySelectorAll('[data-t]').forEach(el => { el.textContent = t(el.dataset.t) })
   document.querySelectorAll('[data-t-label]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tLabel)))
   box.placeholder = t('search.placeholder')
+  $('savedLink').title = t('saved.title')
+  $('toTop').title = t('nav.top')
   $('langBtn').textContent = t('lang.short')
   $('langBtn').title = t('lang.switch')
   $('langBtn').setAttribute('aria-label', t('lang.switch'))
   $('langBtn').lang = getLang() === 'en' ? 'pt-BR' : 'en'
   fill($('heroTry'), h('span', null, t('search.try')), exampleLinks())
-  if (app.index) $('heroSub').textContent = t('hero.sub', app.index.totals)
+  if (app.index) showTotals()
   paintTheme()
   root.classList.add('is-ready')
 }
@@ -219,8 +230,7 @@ $('langBtn').addEventListener('click', () => {
   translate()
   account.translate()
   pages.clear()
-  current = null
-  navigate({ typing: true })
+  navigate({ typing: true, rebuild: true })
 })
 
 /* Keyboard: arrows turn the page of a hymn, "/" goes to the search. */
@@ -242,6 +252,17 @@ $('skip').addEventListener('click', e => {
   main.focus()
   main.scrollIntoView()
 })
+
+const toTop = $('toTop')
+function updateTopButton () {
+  // Hymns already have navigation fixed to the bottom of the screen.
+  toTop.hidden = document.body.dataset.view === 'hymn' || window.scrollY < window.innerHeight
+}
+toTop.addEventListener('click', () => {
+  window.scrollTo(0, 0)
+  document.querySelector('.brand').focus({ preventScroll: true })
+})
+window.addEventListener('scroll', updateTopButton, { passive: true })
 
 /* Start. */
 
@@ -277,7 +298,7 @@ async function open () {
     attach({ ...failure(start), name: 'error' })
     return
   }
-  $('heroSub').textContent = t('hero.sub', app.index.totals)
+  showTotals()
   await navigate({ isFirst: true })
   account.resume().catch(err => console.warn('Accounts are not available:', err))
   // The page comes first; getting ready for offline reading can wait.

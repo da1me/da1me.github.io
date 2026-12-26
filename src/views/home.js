@@ -1,12 +1,12 @@
-import { h, fill, icon, store, typeset, forgetsWeekly } from '../dom.js'
+import { h, fill, icon, store, toast, typeset, forgetsWeekly } from '../dom.js'
 import { t, num, getLang } from '../i18n.js'
 import { loadHymnal } from '../data.js'
 import { fold, hash, words } from '../text.js'
 import { glossOf } from '../lexicon.js'
-import { hymnalLink, hymnLink, searchLink, homeLink } from '../links.js'
+import { hymnalLink, hymnLink, hymnId, searchLink } from '../links.js'
 import { constellation } from '../constellation.js'
 import { canKeep, watch, keepAll, dropAll } from '../offline.js'
-import { stanza } from './parts.js'
+import { favouriteButton, stanza } from './parts.js'
 
 const today = () => {
   const d = new Date()
@@ -22,7 +22,7 @@ const suits = hymn => {
 const hasBoth = hymn => Boolean(hymn.en) && hymn.en.length === hymn.pt.length
 
 /** Turn a number into a hymn, the same one for everybody. In English, a translated one. */
-async function pickHymn (hymnals, seed) {
+async function pickHymn (hymnals, seed, skip) {
   const english = getLang() === 'en'
   const sizes = hymnals.map(x => (english ? x.e || 0 : x.n))
   let at = seed % sizes.reduce((a, b) => a + b, 0)
@@ -32,77 +32,78 @@ async function pickHymn (hymnals, seed) {
     return false
   })
   const { hymns } = await loadHymnal(hymnals[hi].k)
-  const good = hymns.filter(x => suits(x) && (!english || hasBoth(x)))
-  if (!good.length) return pickHymn(hymnals, hash(String(seed)))
+  const good = hymns.filter(x => x !== skip && suits(x) && (!english || hasBoth(x)))
+  if (!good.length) return pickHymn(hymnals, hash(String(seed)), skip)
   const hymn = good[at % good.length]
   return { hi, i: hymns.indexOf(hymn), hymn }
 }
 
-function daily ({ index }) {
+function daily (app) {
   const body = h('div', { class: 'daily-in wrap' })
-  const section = h('section', { class: 'daily', 'aria-busy': 'true' }, body)
+  const section = h('section', { class: 'daily', 'aria-busy': 'true', 'aria-labelledby': 'daily-title' }, body)
+  const seed = hash(today())
+  let current
 
-  async function show (seed, label, focus) {
+  async function show (random = false) {
+    if (current && section.getAttribute('aria-busy') === 'true') return
     section.setAttribute('aria-busy', 'true')
     let picked
     try {
-      picked = await pickHymn(index.hymnals, seed)
+      picked = await pickHymn(app.index.hymnals, random ? Math.floor(Math.random() * 1e9) : seed, random && current)
     } catch (err) {
       console.warn('Could not load the hymn of the day:', err)
-      section.hidden = true
+      if (current) toast(t(navigator.onLine ? 'load.failedNote' : 'load.offlineNote'))
+      else section.hidden = true
       return
+    } finally {
+      section.setAttribute('aria-busy', 'false')
     }
     const { hi, i, hymn } = picked
-    const hymnal = index.hymnals[hi]
+    const hymnal = app.index.hymnals[hi]
     const link = hymnLink(hymnal.k, i)
-    const both = getLang() === 'en' && hasBoth(hymn)
-    const lines = both || window.innerWidth < 768 ? 8 : 14
-    let count = 0
-    const shown = hymn.pt.filter(s => {
-      const fits = count < lines
-      count += s.split('\n').length
-      return fits
-    })
-    const title = h('h2', { class: 'daily-title', tabindex: '-1' }, h('a', { href: link, lang: 'pt-BR' }, typeset(hymn.t)))
+    const title = h('h2', { id: 'daily-title', class: 'daily-title', tabindex: '-1' }, h('a', { href: link, lang: 'pt-BR' }, typeset(hymn.t)))
+    const preview = h('div', { class: 'daily-text' })
+    const switcher = h('button', { class: 'link', type: 'button', onclick: () => excerpt(!english) })
+    let english = getLang() === 'en' && hasBoth(hymn)
+    function excerpt (en) {
+      english = en
+      const lines = (en ? hymn.en : hymn.pt).join('\n').split('\n')
+      fill(preview, stanza(lines.slice(0, 4).join('\n').trim(), en ? 'en' : 'pt-BR'))
+      switcher.textContent = t(en ? 'daily.pt' : 'daily.en')
+    }
+    excerpt(english)
     fill(body,
       h('div', { class: 'daily-about' },
-        h('p', { class: 'daily-label' }, label),
-        title,
-        h('p', { class: 'daily-from' }, h('a', { href: hymnalLink(hymnal.k) }, `${typeset(hymnal.t)}, ${hymn.n}`), h('br'), hymnal.p),
-        h('div', { class: 'row' },
-          h('a', { class: 'btn btn-moon', href: link }, t(shown.length < hymn.pt.length ? 'daily.read' : 'daily.open')),
-          h('button', {
-            class: 'btn btn-dim',
-            type: 'button',
-            onclick: () => show(Math.floor(Math.random() * 1e9), t('daily.random'), true)
-          }, icon('again'), t('daily.another'))
-        )
+        h('p', { class: 'daily-label' }, icon('sunrise', 23), t(random ? 'daily.random' : 'daily.today')),
+        h('div', { class: 'row' }, title, favouriteButton(app, hymnId(hymnal.k, i))),
+        h('p', { class: 'daily-from', lang: 'pt-BR' },
+          h('a', { href: hymnalLink(hymnal.k) }, `${typeset(hymnal.t)}, ${hymn.n}`), ' · ', hymnal.p),
+        h('div', { class: 'row daily-actions' },
+          h('a', { class: 'btn btn-main', href: link }, icon('book'), t('daily.read')),
+          h('button', { class: 'btn', type: 'button', onclick: () => show(true) }, icon('shuffle'), t('daily.another'))
+        ),
+        random && h('button', { class: 'link daily-back', type: 'button', onclick: () => show() }, t('daily.back'))
       ),
-      h('div', { class: both ? 'daily-text is-both' : 'daily-text' },
-        shown.map((s, k) => (both ? [stanza(s), stanza(hymn.en[k], 'en')] : stanza(s)))
-      )
+      h('div', { class: 'daily-verse' }, preview, hasBoth(hymn) && switcher)
     )
-    section.setAttribute('aria-busy', 'false')
-    if (focus) title.focus({ preventScroll: true })
+    if (current) title.focus({ preventScroll: true })
+    current = hymn
   }
 
-  return { section, ready: show(hash(today()), t('daily.today')) }
+  return { section, ready: show() }
 }
 
-/** Back to the last hymn, and to what was saved. Empty on a first visit. */
-function shelf ({ index, saved }) {
+/** Back to the last hymn. Empty on a first visit. */
+function shelf ({ index }) {
   let last = null
   try {
     last = JSON.parse(store.get('aeterni-last'))
   } catch (err) { /* an old or broken entry is no loss */ }
   const hymnal = last && index.hymnals.find(x => x.k === last.key)
-  const count = saved.count()
-  if (!hymnal && !count) return null
+  if (!hymnal || !Number.isInteger(last.i) || last.i < 0 || last.i >= hymnal.n || typeof last.title !== 'string') return null
   return h('div', { class: 'shelf wrap' },
-    hymnal && h('a', { class: 'shelf-item', href: hymnLink(last.key, last.i) },
-      icon('right'), h('span', null, h('small', null, t('shelf.resume')), h('b', { lang: 'pt-BR' }, `${typeset(last.title)} · ${typeset(hymnal.t)}, ${last.n}`))),
-    count > 0 && h('a', { class: 'shelf-item', href: homeLink('favoritos') },
-      icon('star'), h('span', null, h('small', null, t('shelf.favourites')), h('b', null, t('shelf.count', count))))
+    h('a', { class: 'shelf-item', href: hymnLink(last.key, last.i) },
+      icon('book'), h('span', null, h('small', null, t('shelf.resume')), h('b', { lang: 'pt-BR' }, `${typeset(last.title)} · ${typeset(hymnal.t)}, ${last.n}`)), icon('right'))
   )
 }
 
@@ -145,29 +146,31 @@ function keeper ({ index }) {
 }
 
 function directory ({ index }, below) {
-  const english = getLang() === 'en'
-  const items = index.hymnals.map(x => ({
+  const items = index.hymnals.map((x, i) => ({
     text: ` ${fold(`${x.t} ${x.p}`)}`,
-    translated: x.e || 0,
+    hymnal: x,
     node: h('li', null,
-      h('a', { class: 'entry', href: hymnalLink(x.k), lang: 'pt-BR' },
-        h('span', { class: 'entry-title' }, typeset(x.t)),
-        h('span', { class: 'entry-count' }, num(x.n)),
-        h('span', { class: english && x.e ? 'entry-who is-short' : 'entry-who' }, x.p),
-        english && x.e && h('span', { class: 'entry-en', lang: 'en' }, t('count.translated', x.e)),
-        h('span', { class: 'entry-words' }, x.w.join(' · '))
+      h('a', { class: 'entry', href: hymnalLink(x.k) },
+        h('span', { class: `cover cover-${i % 6}`, 'aria-hidden': 'true' }),
+        h('span', { class: 'entry-title', lang: 'pt-BR' }, typeset(x.t)),
+        h('span', { class: 'entry-who', lang: 'pt-BR' }, x.p),
+        h('span', { class: 'entry-count' }, t('count.hymns', x.n),
+          x.e && h('span', { class: 'entry-en' }, ' · ', t('count.translated', x.e))),
+        h('span', { class: 'entry-words', lang: 'pt-BR' }, x.w.join(' · '))
       ))
   }))
+  const title = h('h2', { 'aria-live': 'polite' }, t('hymnals.title', items.length))
   const list = h('ul', { class: 'directory', role: 'list' }, items.map(x => x.node))
-  const none = h('p', { class: 'small', hidden: true }, t('hymnals.none'))
+  const none = h('p', { class: 'small', hidden: true }, t('hymnals.none'), ' ',
+    h('button', { type: 'button', class: 'link', onclick: () => { filter.value = ''; update(); filter.focus() } }, t('hymnal.clear')))
   const all = h('button', {
     class: 'btn more',
     type: 'button',
     onclick: () => {
-      const next = items.find(x => x.node.offsetParent === null)
+      const next = [...list.children].find(node => node.offsetParent === null)
       list.classList.add('is-all')
       all.hidden = true
-      if (next) next.node.firstChild.focus({ preventScroll: true })
+      if (next) next.firstChild.focus({ preventScroll: true })
     }
   }, t('hymnals.all', items.length))
   const filter = h('input', {
@@ -175,37 +178,40 @@ function directory ({ index }, below) {
     type: 'search',
     placeholder: t('hymnals.filter'),
     'aria-label': t('hymnals.filter'),
-    oninput: e => {
-      const typed = fold(e.target.value).split(' ').filter(Boolean)
-      let found = 0
-      items.forEach(x => {
-        const on = typed.every(word => x.text.includes(` ${word}`))
-        x.node.hidden = !on
-        if (on) found += 1
-      })
-      list.classList.toggle('is-filtered', typed.length > 0)
-      all.hidden = typed.length > 0 || list.classList.contains('is-all')
-      none.hidden = found > 0
-    }
+    oninput: update
   })
-  const translatedFirst = english && h('button', {
-    class: 'chip',
-    type: 'button',
-    'aria-pressed': 'false',
-    onclick: e => {
-      const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'
-      e.currentTarget.setAttribute('aria-pressed', String(on))
-      const order = on ? [...items].sort((a, b) => b.translated - a.translated) : items
+
+  function update () {
+    const typed = fold(filter.value).split(' ').filter(Boolean)
+    let found = 0
+    items.forEach(x => {
+      x.node.hidden = !typed.every(word => x.text.includes(` ${word}`))
+      if (!x.node.hidden) found += 1
+    })
+    title.textContent = t('hymnals.title', found)
+    list.classList.toggle('is-filtered', typed.length > 0)
+    all.hidden = typed.length > 0 || list.classList.contains('is-all')
+    none.hidden = found > 0
+  }
+
+  const orders = {
+    original: null,
+    alpha: (a, b) => a.t.localeCompare(b.t, 'pt-BR'),
+    size: (a, b) => b.n - a.n,
+    translated: (a, b) => (b.e || 0) - (a.e || 0)
+  }
+  const sort = h('select', {
+    'aria-label': t('hymnals.order'),
+    onchange: () => {
+      const by = orders[sort.value]
+      const order = by ? [...items].sort((a, b) => by(a.hymnal, b.hymnal)) : items
       list.replaceChildren(...order.map(x => x.node))
     }
-  }, t('hymnals.translated'))
+  }, Object.keys(orders).map(value => h('option', { value }, t(`hymnals.${value}`))))
 
   return h('section', { class: 'band', id: 'hinarios' }, h('div', { class: 'wrap' },
-    h('div', { class: 'head' },
-      h('div', null, h('h2', null, t('hymnals.title', items.length)), h('p', null, t('hymnals.sub'))),
-      translatedFirst, filter
-    ),
-    list, none, all, below
+    h('div', { class: 'head' }, title, h('div', { class: 'directory-tools' }, filter, sort)),
+    list, none, all, h('p', { class: 'small directory-note' }, t('hymnals.sub')), below
   ))
 }
 
@@ -246,7 +252,7 @@ export async function homeView (app, { section }) {
     fill(back, shelf(app))
     if (offline) offline.refresh()
   }
-  const node = h('div', null, today.section, back, directory(app, offline), themes(app), sky(app))
+  const node = h('div', null, back, today.section, directory(app, offline), themes(app), sky(app))
   // Going straight to a section: let the hymn above it settle first.
   if (section) await Promise.race([today.ready, new Promise(resolve => setTimeout(resolve, 1200))])
   return { title: '', node, refresh }

@@ -3,11 +3,13 @@ import { h, icon, share, toast, typeset, forgetsWeekly } from '../dom.js'
 import { t } from '../i18n.js'
 
 /** The star that adds a hymn or hymnal to the favourites. */
-export function favouriteButton (app, id) {
+export function favouriteButton (app, id, changed) {
   const label = h('span')
   const button = h('button', {
     class: 'btn fav',
     type: 'button',
+    title: t('favourite'),
+    'aria-label': t('favourite'),
     onclick: async () => {
       const wanted = app.saved.toggleFavorite(id)
       paint()
@@ -17,7 +19,9 @@ export function favouriteButton (app, id) {
         console.warn('Could not save the favourite:', err)
         toast(t('notes.failed'))
         paint()
+        return
       }
+      if (changed) changed(button)
     }
   }, icon('star'), label)
   const paint = () => {

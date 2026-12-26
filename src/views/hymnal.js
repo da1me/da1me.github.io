@@ -4,8 +4,9 @@ import { loadHymnal } from '../data.js'
 import { fold, words } from '../text.js'
 import { forms, isStopWord, themeOf } from '../lexicon.js'
 import { hymnalLink, hymnLink, searchLink, homeLink } from '../links.js'
+import { hymnList } from './hymnList.js'
 import { wordCloud, cloudImage } from '../cloud.js'
-import { favouriteButton, shareButton, notes, missing, hymnTitle } from './parts.js'
+import { favouriteButton, shareButton, notes, missing } from './parts.js'
 
 const THEME_ORDER = ['names', 'nature', 'virtues', 'work']
 
@@ -23,56 +24,6 @@ function countWords (hymns) {
     }))
   })
   return [...all.values()].sort((a, b) => b.hymns - a.hymns || b.times - a.times || a.word.localeCompare(b.word))
-}
-
-function hymnList (key, hymns) {
-  // For English readers, where only some hymns are translated: which ones.
-  const marksEnglish = getLang() === 'en' && hymns.some(x => !x.en)
-  const items = hymns.map((x, i) => ({
-    text: ` ${x.n} ${fold(x.t)}`,
-    node: h('li', null, h('a', { class: 'line', href: hymnLink(key, i) },
-      h('span', { class: 'line-n' }, x.n),
-      h('span', { lang: 'pt-BR' }, hymnTitle(x.t, x.n)),
-      !x.pt.length && !x.en && h('small', null, t('hymnal.noText')),
-      marksEnglish && x.en && h('small', { class: 'line-en' }, t('hymn.en'))
-    ))
-  }))
-  const list = h('ol', { class: 'hymns', role: 'list' }, items.map(x => x.node))
-  const none = h('p', { class: 'small', hidden: true }, t('hymnal.none'))
-  const long = hymns.length > 24
-  const all = long && h('button', {
-    class: 'btn more',
-    type: 'button',
-    onclick: () => {
-      const next = items.find(x => x.node.offsetParent === null)
-      list.classList.add('is-all')
-      all.hidden = true
-      if (next) next.node.firstChild.focus({ preventScroll: true })
-    }
-  }, t('hymnals.all', hymns.length))
-  const filter = long && h('input', {
-    id: 'hymn-filter',
-    type: 'search',
-    placeholder: t('hymnal.filter'),
-    'aria-label': t('hymnal.filter'),
-    oninput: e => {
-      const typed = fold(e.target.value).split(' ').filter(Boolean)
-      let found = 0
-      items.forEach(x => {
-        // A number typed in full means that number, not every one starting with it.
-        const on = typed.every(word => (/^\d+$/.test(word) ? x.text.includes(` ${word} `) : x.text.includes(` ${word}`)))
-        x.node.hidden = !on
-        if (on) found += 1
-      })
-      list.classList.toggle('is-filtered', typed.length > 0)
-      all.hidden = typed.length > 0 || list.classList.contains('is-all')
-      none.hidden = found > 0
-    }
-  })
-  return h('section', { class: 'band', id: 'hinos' }, h('div', { class: 'wrap' },
-    h('div', { class: 'head' }, h('h2', null, t('hymnal.hymns')), filter),
-    list, none, all
-  ))
 }
 
 /**

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createSearch, findHymnals, highlight, numberQuery } from '../src/search.js'
+import { createSearch, findHymnals, findHymns, highlight, numberQuery } from '../src/search.js'
 
 const search = createSearch([
   [
@@ -24,6 +24,15 @@ test('finds without accents, and plurals with their word', () => {
 
 test('linking words match only themselves', () => {
   assert.deepEqual(titles(search.find('deu')), ['Deu Certo'])
+})
+
+test('translation results display the original title but only match translated words', () => {
+  const translations = createSearch([[
+    ['1', 'A Lua', ''],
+    ['2', 'A Lua', 'The moon']
+  ]], { titles: false })
+  assert.deepEqual(translations.find('lua').matches, [])
+  assert.deepEqual(titles(translations.find('moon')), ['A Lua'])
 })
 
 test('a misremembered line still finds its hymn first', () => {
@@ -94,6 +103,21 @@ test('hymnal and number', () => {
   const hymnals = [{ t: 'O Cruzeiro', p: 'Mestre Irineu' }, { t: 'O Cruzeirinho', p: 'Padrinho Alfredo' }]
   assert.deepEqual(findHymnals(hymnals, 'irineu cruz'), [0])
   assert.deepEqual(findHymnals(hymnals, 'cruzei'), [0, 1])
+})
+
+test('the hymn list filters by printed number, title and translation without renumbering', () => {
+  const hymns = [
+    { n: '1', t: 'Mãe da Lua', pt: ['a'] },
+    { n: '10', t: 'Mãe da Terra', pt: ['b'], en: ['B'] },
+    { n: '1', t: 'Luar', pt: ['c'], en: ['C'] },
+    { n: '2', t: 'Lua', pt: [], en: ['D'] }
+  ]
+  assert.deepEqual(findHymns(hymns, '01'), [0, 2])
+  assert.deepEqual(findHymns(hymns, 'mae 1'), [0])
+  assert.deepEqual(findHymns(hymns, 'lua'), [0, 2, 3])
+  assert.deepEqual(findHymns(hymns, '', true), [1, 2])
+  assert.deepEqual(findHymns(hymns, 'lua', true), [2])
+  assert.deepEqual(findHymns(hymns, 'mae 1', true), [])
 })
 
 test('highlight marks the line, or else its telling words', () => {

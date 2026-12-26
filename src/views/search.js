@@ -13,7 +13,7 @@ const engines = {}
 function engine (lang, load, watch) {
   const request = load(watch)
   if (!engines[lang]) {
-    engines[lang] = request.then(createSearch)
+    engines[lang] = request.then(data => createSearch(data, { titles: lang === 'pt' }))
     engines[lang].catch(() => { delete engines[lang] })
   }
   return engines[lang]
@@ -28,11 +28,7 @@ const engineFor = watch => Promise.all([
 export const warmUp = () => { engineFor().catch(() => { /* reported when they search */ }) }
 
 /** What to offer in place of an empty box. */
-export const examples = () => (getLang() === 'en'
-  ? ['hummingbird', 'force of the forest', 'cruzeiro 29']
-  : ['beija-flor', 'eu pisei na terra fria', 'cruzeiro 29'])
-
-export const exampleLinks = () => examples().map(q => h('a', { class: 'chip', href: searchLink(q) }, q))
+export const exampleLinks = () => t('search.examples').map(q => h('a', { class: 'chip', href: searchLink(q) }, q))
 
 const LINES = 4
 
@@ -52,20 +48,32 @@ function excerpt (text, result) {
 export function searchView (app) {
   const { hymnals } = app.index
   const title = h('h1', { class: 'found-title', tabindex: '-1', 'aria-live': 'polite', 'aria-atomic': 'true' })
+  const scope = h('select', { 'aria-label': t('results.where') },
+    h('option', { value: '' }, t('results.any')),
+    [...hymnals].sort((a, b) => a.t.localeCompare(b.t, 'pt-BR')).map(x =>
+      h('option', { value: x.k, lang: 'pt-BR' }, typeset(x.t))))
+  const reset = h('a', { class: 'link', hidden: true }, t('hymnal.clear'))
+  const heading = h('div', { class: 'found-head' }, title, h('div', { class: 'row' }, scope, reset))
   const body = h('div')
-  const view = { title: t('nav.search'), node: h('div', { class: 'wrap found' }, title, body), update }
+  const view = { title: t('nav.search'), node: h('div', { class: 'wrap found' }, heading, body), update }
   let shown
   let latest = 0
 
   async function update ({ q, key }) {
     const asked = `${q}\n${key}`
-    if (asked === shown) return
     const run = ++latest
+    if (asked === shown) return
+    const chosen = hymnals.findIndex(x => x.k === key)
+    scope.value = chosen < 0 ? '' : key
+    scope.onchange = () => { window.location.hash = searchLink(q, scope.value) }
+    reset.href = searchLink(q)
+    reset.hidden = chosen < 0
     view.title = q ? `${q} · ${t('nav.search')}` : t('nav.search')
     if (!fold(q)) {
       shown = asked
       title.textContent = t('nav.search')
-      fill(body, h('p', { class: 'lead' }, t('results.start')), h('p', { class: 'chips' }, exampleLinks()))
+      fill(body, h('p', { class: 'lead' }, t(chosen < 0 ? 'results.start' : 'results.scoped')),
+        chosen < 0 && h('p', { class: 'chips' }, exampleLinks()))
       return
     }
     if (!shown) title.textContent = t('load.wait')
@@ -74,14 +82,17 @@ export function searchView (app) {
     })
     if (run !== latest) return
     shown = asked
-    render(q, hymnals.findIndex(x => x.k === key), pt, en)
+    render(q, chosen, pt, en)
   }
 
   const row = (result, lang) => x => h('li', null,
     h('a', {
       class: 'hit',
       href: hymnLink(hymnals[x.h].k, x.i),
-      onclick: () => { app.found = { id: hymnId(hymnals[x.h].k, x.i), result: { ...result, lang } } }
+      onclick: () => {
+        const { terms, phrase } = result
+        app.found = { id: hymnId(hymnals[x.h].k, x.i), result: { terms, phrase, lang } }
+      }
     },
     h('span', { class: 'hit-title', lang: 'pt-BR' }, lang === 'en' ? hymnTitle(x.title, x.n) : marked(highlight(hymnTitle(x.title, x.n), result))),
     h('span', { class: 'hit-from', lang: 'pt-BR' }, `${typeset(hymnals[x.h].t)}, ${x.n}`),
@@ -89,7 +100,11 @@ export function searchView (app) {
     ))
 
   /** Links to a hymnal by its name, or to a hymn by hymnal and number. */
-  function direct (q, docs) {
+  function direct (q, docs, chosen) {
+    if (chosen >= 0) {
+      const hymns = /^\d+$/.test(q) ? docs.filter(d => d.h === chosen && Number(d.n) === Number(q)) : []
+      return { hymns, hymnals: [] }
+    }
     const numbered = numberQuery(q)
     const found = findHymnals(hymnals, numbered ? numbered.words : q)
     const hymns = numbered
@@ -99,16 +114,12 @@ export function searchView (app) {
   }
 
   /** Narrow the results to one hymnal. */
-  function facets (q, chosen, byHymnal) {
+  function facets (q, byHymnal) {
     if (byHymnal.length < 2) return null
-    const top = byHymnal.slice(0, 8)
-    if (chosen >= 0 && !top.some(([hi]) => hi === chosen)) {
-      top.push(byHymnal.find(([hi]) => hi === chosen) || [chosen, 0])
-    }
-    const chip = (label, count, link, on) => h('a', { class: 'chip', href: link, 'aria-current': on && 'true' }, label, count !== null && h('small', null, num(count)))
     return h('nav', { class: 'chips facets', 'aria-label': t('results.where') },
-      chip(t('results.all'), null, searchLink(q), chosen < 0),
-      top.map(([hi, n]) => chip(typeset(hymnals[hi].t), n, searchLink(q, hymnals[hi].k), hi === chosen)))
+      byHymnal.slice(0, 5).map(([hi, n]) =>
+        h('a', { class: 'chip', href: searchLink(q, hymnals[hi].k), lang: 'pt-BR' },
+          typeset(hymnals[hi].t), h('small', null, num(n)))))
   }
 
   function render (q, chosen, ptEngine, enEngine) {
@@ -118,7 +129,7 @@ export function searchView (app) {
     const usePt = pt.matches.length > 0 && !(pt.corrected && en && en.matches.length && !en.corrected)
     const useEn = en && en.matches.length > 0 && !(en.corrected && pt.matches.length && !pt.corrected)
     const first = usePt || !useEn ? pt : en
-    const near = chosen < 0 ? direct(q, ptEngine.docs) : { hymns: [], hymnals: [] }
+    const near = direct(q, ptEngine.docs, chosen)
     const asked = first.corrected || q
 
     const count = first.matches.length
@@ -129,7 +140,6 @@ export function searchView (app) {
     else title.textContent = t('results.none', q)
 
     const gloss = getLang() === 'en' && usePt && first.terms.length === 1 && glossOf(first.terms[0].word)
-    const everywhere = chosen >= 0 ? (first === pt ? ptEngine : enEngine).find(q).byHymnal : first.byHymnal
     const list = (result, lang) => showMore(result.matches, 20, 40, row(result, lang), t('results.more'))
     const nothing = !count && !near.hymns.length && !near.hymnals.length
 
@@ -137,12 +147,12 @@ export function searchView (app) {
       gloss && h('p', { class: 'lead' }, t('results.meaning', { word: first.terms[0].word, gloss })),
       count > 0 && first.corrected && h('p', { class: 'lead' }, t('results.corrected', first.corrected)),
       first === en && h('p', { class: 'lead' }, t('results.english')),
-      nothing && h('p', { class: 'lead' }, t(/^[\d\s]+$/.test(q) ? 'results.start' : 'results.tip')),
+      nothing && h('p', { class: 'lead' }, t(chosen < 0 && /^[\d\s]+$/.test(q) ? 'results.start' : 'results.tip')),
       near.hymns.length > 0 && h('ul', { class: 'results', role: 'list' }, near.hymns.map(row(pt, 'pt-BR'))),
       near.hymnals.length > 0 && h('ul', { class: 'found-hymnals', role: 'list' }, near.hymnals.map(hi => h('li', null,
         h('a', { href: hymnalLink(hymnals[hi].k), lang: 'pt-BR' },
           h('b', null, typeset(hymnals[hi].t)), h('span', null, `${hymnals[hi].p}, ${t('count.hymns', hymnals[hi].n)}`))))),
-      facets(q, chosen, everywhere),
+      chosen < 0 && facets(q, first.byHymnal),
       count > 0 && list(first, first === pt ? 'pt-BR' : 'en'),
       !usePt && !useEn && pt.maybe.length > 0 && [
         h('h2', null, t('results.maybe')),

@@ -4,6 +4,8 @@ import { loadHymnal } from '../data.js'
 import { highlight } from '../search.js'
 import { hymnalLink, hymnLink, hymnId } from '../links.js'
 import { favouriteButton, shareButton, notes, missing, hymnTitle } from './parts.js'
+import { jumpButton } from './hymnList.js'
+import { autoScroll } from './scroll.js'
 
 const SIZES = ['0.9', '1', '1.15', '1.35', '1.6']
 
@@ -43,7 +45,6 @@ export async function hymnView (app, { key, at }) {
   if (!hymn) return missing()
 
   const title = hymnTitle(hymn.t, hymn.n)
-  store.set('aeterni-last', JSON.stringify({ key, i, n: hymn.n, title }))
 
   const hasPt = hymn.pt.length > 0
   const hasEn = Boolean(hymn.en && hymn.en.length)
@@ -83,7 +84,8 @@ export async function hymnView (app, { key, at }) {
     }, t(`hymn.${mode}`))))
     const chosen = store.get('aeterni-version')
     const first = found && found.lang === 'en' ? 'both' : getLang() === 'en' ? 'both' : 'pt'
-    show(['pt', 'en', 'both'].includes(chosen) ? chosen : first)
+    const hidesMatch = found && ((chosen === 'pt' && found.lang === 'en') || (chosen === 'en' && found.lang === 'pt-BR'))
+    show(hidesMatch ? 'both' : ['pt', 'en', 'both'].includes(chosen) ? chosen : first)
   } else if (hasPt) {
     show('pt')
     if (getLang() === 'en') {
@@ -110,9 +112,19 @@ export async function hymnView (app, { key, at }) {
   }
 
   const place = ([h2, i2, n, name]) => ({ to: app.index.hymnals[h2], link: hymnLink(app.index.hymnals[h2].k, i2), n, name })
+  const turns = h('nav', { class: 'turns', 'aria-label': hymnal.t },
+    turn(i - 1, 'hymn.prev', 'prev'),
+    jumpButton(hymnal, data.hymns, i),
+    turn(i + 1, 'hymn.next', 'next'))
+  const scroll = autoScroll(sheet, turns)
 
   return {
     title: `${title} · ${hymnal.t}`,
+    attach () {
+      store.set('aeterni-last', JSON.stringify({ key, i, n: hymn.n, title }))
+      scroll.attach()
+    },
+    detach: scroll.detach,
     keys: { ArrowLeft: i > 0 && hymnLink(key, i - 1), ArrowRight: i + 1 < data.hymns.length && hymnLink(key, i + 1) },
     banner: h('div', { class: 'wrap banner banner-slim' },
       h('p', { class: 'crumbs' }, h('a', { href: hymnalLink(key), lang: 'pt-BR' }, icon('left', 18), typeset(hymnal.t)))),
@@ -123,17 +135,13 @@ export async function hymnView (app, { key, at }) {
         h('div', { class: 'row hymn-tools' },
           hasPt && hasEn && versions,
           (hasPt || hasEn) && h('div', { class: 'row tight' }, sizeButtons(sheet)),
+          (hasPt || hasEn) && scroll.start,
           favouriteButton(app, hymnId(key, i)),
           shareButton(`${title} · ${hymnal.t}, ${hymnal.p}`),
           (hasPt || hasEn) && h('button', { class: 'icon-btn print', type: 'button', title: t('hymn.print'), 'aria-label': t('hymn.print'), onclick: () => window.print() }, icon('print'))
         )
       ),
-      sheet,
-      h('nav', { class: 'turns', 'aria-label': hymnal.t },
-        turn(i - 1, 'hymn.prev', 'prev'),
-        h('span', { class: 'turn-at' }, t('hymn.of', { at: i + 1, total: data.hymns.length })),
-        turn(i + 1, 'hymn.next', 'next')
-      ),
+      sheet, turns,
       h('div', { class: 'pair after' },
         (hymn.same || hymn.related) && h('div', { class: 'stack' },
           hymn.same && h('section', null, h('h2', null, t('hymn.same')),

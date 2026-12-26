@@ -31,7 +31,13 @@ const ICONS = {
   print: '<path d="M7 9V4h10v5M7 17H4v-7h16v7h-3M7 14h10v6H7z"/>',
   keep: '<path d="M12 4v11M8 11.5l4 4 4-4M5 16v4h14v-4"/>',
   done: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
-  again: '<path d="M19 6v4h-4M5 18v-4h4M18.3 10A7 7 0 0 0 6 8M5.7 14A7 7 0 0 0 18 16"/>'
+  shuffle: '<path d="M3 6h2.6c5.7 0 6.1 12 12.8 12H21m-3-3 3 3-3 3M3 18h2.6c2.2 0 3.6-1.9 4.3-3m4.2-6c.9-1.4 2.1-3 4.3-3H21m-3-3 3 3-3 3"/>',
+  sunrise: '<path d="M2 17h20M6 21h12M6 17a6 6 0 0 1 12 0M12 3v4M5 6l2 2M19 6l-2 2M2 11l1.5.8M22 11l-1.5.8"/>',
+  book: '<path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/>',
+  scroll: '<path d="M4 5h16M4 10h16M4 15h6m7-1v7m-3-3 3 3 3-3"/>',
+  pause: '<path d="M8 5v14m8-14v14" stroke-width="3"/>',
+  play: '<path d="M6 4v16l13-8z"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5"/>'
 }
 
 /** A line icon. Decorative: the control around it carries the name. */

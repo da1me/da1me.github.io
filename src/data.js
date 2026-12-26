@@ -34,10 +34,10 @@ function once (name, watch) {
     const watchers = []
     entry = { watchers, request: fetchJson(name, percent => watchers.forEach(f => f(percent))) }
     // Forget failures, so trying again really tries again.
-    entry.request.catch(() => loaded.delete(name))
+    entry.request.then(() => { entry.watchers = null }, () => loaded.delete(name))
     loaded.set(name, entry)
   }
-  if (watch) entry.watchers.push(watch)
+  if (watch && entry.watchers) entry.watchers.push(watch)
   return entry.request
 }
 

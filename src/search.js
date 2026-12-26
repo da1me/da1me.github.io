@@ -35,7 +35,7 @@ function distance (a, b, max) {
  * [number, title, "stanza\n\nstanza…", sameAs?], where `sameAs` is the
  * [hymnal, position] of the hymn's main entry when it appears in several hymnals.
  */
-export function createSearch (data) {
+export function createSearch (data, { titles = true } = {}) {
   const docs = []
   const byPlace = new Map()
 
@@ -51,7 +51,8 @@ export function createSearch (data) {
     if (!doc.text && doc.sameAs) doc.text = byPlace.get(doc.sameAs.join('.')).text
     doc.stanzas = doc.text ? doc.text.split('\n\n') : []
     doc.folded = pad(doc.stanzas.map(fold).join(SEP))
-    doc.foldedTitle = pad(fold(doc.title))
+    // The translation index retains the original titles to label results only.
+    doc.foldedTitle = titles ? pad(fold(doc.title)) : ''
   })
 
   // How many distinct hymns contain each word, for ranking and for typos.
@@ -231,6 +232,21 @@ export function numberQuery (query) {
   if (!m) return null
   const rest = fold(m[1])
   return rest ? { words: rest, number: String(Number(m[2])) } : null
+}
+
+/** Keep the original positions, even if a hymnal starts numbering again. */
+export function findHymns (hymns, query, translated = false) {
+  const typed = fold(query).split(' ').filter(Boolean)
+  const positions = []
+  hymns.forEach((hymn, i) => {
+    if (translated && !(hymn.en && hymn.en.length && hymn.pt.length)) return
+    const title = pad(fold(hymn.t))
+    const match = word => /^\d+$/.test(word)
+      ? Number(word) === Number(hymn.n)
+      : title.includes(` ${word}`)
+    if (typed.every(match)) positions.push(i)
+  })
+  return positions
 }
 
 /** Positions of the hymnals whose title or person matches every word typed. */
