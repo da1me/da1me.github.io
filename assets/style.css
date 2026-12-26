@@ -92,7 +92,8 @@ body {
   flex-direction: column;
   min-height: 100vh;
   margin: 0;
-  background: var(--bg);
+  /* Seen above the page: around the clock on newer iPhones, and when pulling it down. */
+  background: #081429;
   color: var(--ink);
   font: 400 1.0625rem/1.55 var(--sans);
   overflow-wrap: break-word;
@@ -101,6 +102,7 @@ body {
 main {
   flex: 1 0 auto;
   min-height: 60vh;
+  background: var(--bg);
 }
 
 /* The page is written in Portuguese; wait for the English instead of flashing it. */
@@ -2145,6 +2147,10 @@ body:not([data-view='home']):not([data-view='search']) .hero,
     --ink-2: #333;
     --ink-3: #555;
     --line: #ccc;
+  }
+
+  body {
+    background: none;
   }
 
   .night,
