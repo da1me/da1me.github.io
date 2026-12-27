@@ -228,6 +228,7 @@ export const STRINGS = {
     'missing.note': 'Este endereço não leva a nenhum hino ou hinário.',
     'missing.home': 'Ir para o início',
 
+    'foot.project': 'Um projeto do coletivo Æterni Anima',
     'foot.credit': 'Letras do Nossa Irmandade. Os hinos pertencem a quem os recebeu.',
     'foot.about': 'Sobre este site',
     'foot.code': 'Código no GitHub',
@@ -235,7 +236,8 @@ export const STRINGS = {
     'about.title': 'Sobre este site',
     'about.body': ({ hymns, hymnals, people }) => [
       ['', [
-        `O Æterni Anima reúne ${num(hymns)} hinos do Santo Daime, de ${num(people)} pessoas e ${num(hymnals)} hinários. Aqui você pode ler, buscar por verso e ver como as palavras se repetem e aproximam um hinário de outro.`
+        '**Entre Folhas** é um projeto do coletivo Æterni Anima. O nome lembra as folhas da floresta e as páginas de um hinário.',
+        `Aqui você encontra ${num(hymns)} hinos do Santo Daime em ${num(hymnals)} hinários de ${num(people)} pessoas. Busque um hino por um verso que ficou na memória ou descubra quais palavras aproximam um hinário de outro.`
       ]],
       ['De onde vêm as letras', [
         'As letras e as traduções foram copiadas do [Nossa Irmandade](https://nossairmandade.com/) no início de 2024. O site deles tem também gravações de muitos hinos, e cada hinário aqui leva à página original.',
@@ -487,6 +489,7 @@ export const STRINGS = {
     'missing.note': 'This address does not lead to any hymn or hymnal.',
     'missing.home': 'Go to the start',
 
+    'foot.project': 'A project by the Æterni Anima collective',
     'foot.credit': 'Texts from Nossa Irmandade. The hymns belong to those who received them.',
     'foot.about': 'About this site',
     'foot.code': 'Code on GitHub',
@@ -494,7 +497,8 @@ export const STRINGS = {
     'about.title': 'About this site',
     'about.body': ({ hymns, hymnals, people }) => [
       ['', [
-        `Æterni Anima gathers ${num(hymns)} hymns of Santo Daime, from ${num(people)} people and ${num(hymnals)} hymnals. You can read them, search by line, and see how words recur and bring one hymnal close to another.`
+        '**Entre Folhas** is a project by the Æterni Anima collective. The name means “among the leaves” in Portuguese, where the same word can refer to the leaves of a forest and the pages of a hymnal.',
+        `The collection brings together ${num(hymns)} Santo Daime hymns from ${num(hymnals)} hymnals by ${num(people)} people. Search for a line you remember or discover which words connect one hymnal to another.`
       ]],
       ['Where the texts come from', [
         'The texts and translations were copied from [Nossa Irmandade](https://nossairmandade.com/) in early 2024. Their site also has recordings of many hymns, and every hymnal here links to its original page.',

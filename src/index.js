@@ -31,6 +31,7 @@ const root = document.documentElement
 const main = $('view')
 const banner = $('banner')
 const box = $('q')
+const siteName = document.querySelector('.brand').textContent.trim()
 
 const app = { index: null, saved: createSaved(store), found: null, signIn: () => account.signIn() }
 
@@ -142,7 +143,7 @@ async function navigate ({ typing = false, isFirst = false, rebuild = false } = 
     if (run === latest) root.classList.remove('is-loading')
   }
 
-  document.title = [current.title, current.title ? 'Æterni Anima' : `Æterni Anima · ${t('title')}`].filter(Boolean).join(' · ')
+  document.title = current.title ? `${current.title} · ${siteName}` : `${siteName} · ${t('title')}`
   if (typing) return
   if (isFirst && !known && !route.section) return
   land(current, { section: route.section, isReturn: Boolean(known) })

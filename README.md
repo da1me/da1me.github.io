@@ -1,6 +1,7 @@
-# Æterni Anima
+# Entre Folhas
 
-Santo Daime hymns to read, search and explore: <https://da1me.github.io/>
+[Entre Folhas](https://da1me.github.io/) is a project by the Æterni Anima collective
+for reading, searching and exploring Santo Daime hymns.
 
 The site has 64 hymnals with 2,944 different hymns, 587 of them translated into
 English. The texts come from [Nossa Irmandade](https://nossairmandade.com/), and the
