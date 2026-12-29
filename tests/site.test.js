@@ -128,6 +128,14 @@ test('every star has a place, and every line joins two of them', options, () => 
   })
 })
 
+test('every hymnal has a line to another in the constellation', options, () => {
+  const { ties } = read('sky').hymnals
+  const tied = new Set(ties.flatMap(([a, b]) => [a, b]))
+  assert.deepEqual(index.hymnals.filter((x, h) => !tied.has(h)).map(x => x.k), [])
+  // Those without a likeness of their own say what the line stands for instead.
+  ties.forEach(([a, b, , , shared, sort]) => assert.equal(typeof shared === 'number', sort === 1, `${a} ${b}`))
+})
+
 test('a shared verse is found in as many hymns as the study says', options, () => {
   const search = createSearch(read('search'))
   const { verses } = read('study')

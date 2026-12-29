@@ -15,17 +15,13 @@ const skies = {
     map,
     stars: index.hymnals.map(x => ({ name: typeset(x.t), about: `${whose(x)} · ${t('count.hymns', x.n)}`, size: x.n, href: hymnalLink(x.k) })),
     start: index.hymnals.findIndex(x => x.k === 'o-cruzeiro-mestre-irineu'),
-    share: shared,
-    alone: i => map.from[i]
-      ? t('sky.gathers', map.from[i].slice(0, 3).map(([h]) => typeset(index.hymnals[h].t)).join(', '))
-      : t('sky.few')
+    share: what => typeof what === 'number' ? t('sky.common', what) : shared(what)
   }),
   people: (app, { people: map }) => ({
     map,
     stars: map.nodes.map(([k, name, n]) => ({ name, about: t('count.hymns', n), size: n, href: personLink(k) })),
     start: map.nodes.findIndex(([k]) => k === 'mestre-irineu'),
-    share: shared,
-    alone: () => t('sky.few')
+    share: shared
   }),
   words: (app, { words: map }) => ({
     map,
@@ -37,8 +33,7 @@ const skies = {
       theme: theme || 'other'
     })),
     start: map.nodes.findIndex(([word]) => word === 'firmeza'),
-    share: n => t('sky.together', n),
-    alone: () => t('sky.few')
+    share: n => t('sky.together', n)
   })
 }
 

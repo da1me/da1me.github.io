@@ -68,7 +68,8 @@ distinctiveWords(people)
 const { toEnglish, toPortuguese } = learnTranslations(main)
 const scale = themeScale(hymns)
 // A hymn shared by two hymnals would make them look alike by itself.
-const pairs = compareGroups(shown.map(h => h.hymns.filter(x => x.main && !x.same.length)), toPortuguese)
+const own = shown.map(h => h.hymns.filter(x => x.main && !x.same.length))
+const pairs = compareGroups(own, toPortuguese)
 const peoplePairs = compareGroups(people.map(p => p.hymns), toPortuguese)
 
 /** The closest neighbours of each one: a list of [other, pair] for every position. */
@@ -84,24 +85,52 @@ function nearest (count, list, least) {
 
 const round = (v, digits) => Number(v.toFixed(digits))
 
+/** The kinds of tie that are not a likeness: hymns in common, or a likeness on few words. */
+const COMMON = 1
+const HINT = 2
+
+/**
+ * Ties for the hymnals that cannot be compared by their own words. Those made of hymns
+ * from others go with the hymnals that have the same hymns; very small ones, with those
+ * they seem closest to.
+ */
+function looseTies (near) {
+  const alone = near.flatMap((list, h) => (list.length ? [] : [h]))
+  const hints = compareGroups(own, toPortuguese, 1)
+  return alone.flatMap(h => {
+    const count = new Map()
+    shown[h].hymns.forEach(x => new Set((x.same || []).map(j => hymns[j].h)).forEach(other => {
+      if (other !== h) count.set(other, (count.get(other) || 0) + 1)
+    }))
+    const common = [...count].sort((a, b) =>
+      shown[a[0]].isCollection - shown[b[0]].isCollection || b[1] - a[1])
+    if (shown[h].hymns.filter(x => x.same && x.same.length).length * 2 >= shown[h].hymns.length) {
+      return common.slice(0, 3).map(([b, n], rank) => ({ a: h, b, rank, score: 0, kind: COMMON, n }))
+    }
+    // Two small ones side by side would be chance against chance.
+    return hints.filter(p => (p.a === h && near[p.b].length) || (p.b === h && near[p.a].length)).slice(0, 2)
+      .map((p, rank) => ({ ...p, rank, score: 0, kind: HINT }))
+  })
+}
+
 /**
  * A constellation: where each star is, and its ties to the closest ones, as
- * [star, star, strength 0–1, rank among its closest, …what they share].
+ * [star, star, strength 0–1, rank among its closest, …what they share, kind].
  */
-function mapOf (near, strong, share) {
+function mapOf (near, strong, share, loose = []) {
   const ties = new Map()
   near.forEach((list, a) => list.forEach(([b, p], rank) => {
     const id = `${Math.min(a, b)}.${Math.max(a, b)}`
     if (!ties.has(id) || ties.get(id).rank > rank) ties.set(id, { ...p, rank })
   }))
-  const list = [...ties.values()]
+  const list = [...ties.values(), ...loose]
   const strongest = Math.max(...list.map(t => t.score))
   const links = list.filter(t => t.rank < 3)
     .map(t => ({ a: t.a, b: t.b, weight: 0.35 + 0.65 * Math.min(t.score / strong, 1) }))
   return {
     xy: layoutMap(near.length, links).map(([x, y]) => [round(x, 3), round(y, 3)]),
     ties: list.sort((a, b) => a.rank - b.rank || b.score - a.score)
-      .map(t => [t.a, t.b, round(t.score / strongest, 2), t.rank, share(t)])
+      .map(t => [t.a, t.b, round(t.score / strongest, 2), t.rank, t.kind === COMMON ? t.n : share(t), ...(t.kind ? [t.kind] : [])])
   }
 }
 
@@ -270,8 +299,7 @@ const starPairs = peoplePairs.filter(p => starAt.has(p.a) && starAt.has(p.b))
   .map(p => ({ ...p, a: starAt.get(p.a), b: starAt.get(p.b) }))
 everything += write('sky.json', {
   hymnals: {
-    ...mapOf(near, 0.4, t => t.shared.slice(0, 3)),
-    from: Object.fromEntries(shown.map((h, i) => [i, near[i].length ? undefined : gathers(h)]))
+    ...mapOf(near, 0.4, t => t.shared.slice(0, 3), looseTies(near))
   },
   people: {
     nodes: stars.map(p => [p.key, p.name, p.hymns.length]),

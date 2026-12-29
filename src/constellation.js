@@ -8,10 +8,11 @@ const short = name => (name.length > 30 ? `${name.slice(0, 28).trim()}…` : nam
 
 /**
  * `stars` are { name, about, size, href, theme? }, in the order of `map.xy`. `map.ties` are
- * [star, star, strength, rank, …what they share], and `share` turns that into a sentence.
- * `kind` picks the texts, `start` the star chosen first. `alone(i)` says why one has no ties.
+ * [star, star, strength, rank, …what they share, sort], and `share` turns that into a
+ * sentence. The sort is missing for a likeness, 1 for hymns in common, and 2 for a likeness
+ * on few words. `kind` picks the texts, and `start` the star chosen first.
  */
-export function constellation ({ stars: items, map, kind, start, share, alone }) {
+export function constellation ({ stars: items, map, kind, start, share }) {
   const largest = Math.max(...items.map(x => x.size))
   const radius = i => 2.5 + 5 * Math.sqrt(items[i].size / largest)
 
@@ -54,11 +55,15 @@ export function constellation ({ stars: items, map, kind, start, share, alone })
   const field = h('div', { class: 'sky-field', role: 'group', 'aria-label': t(`sky.map.${kind}`) }, lines, stars)
   const card = h('div', { class: 'sky-card', 'aria-live': 'polite' })
 
-  /** The stars tied to `i`, closest first, with what they share. */
-  const nearest = i => map.ties
-    .filter(([a, b]) => a === i || b === i)
-    .map(([a, b, strength, , shared]) => ({ i: a === i ? b : a, strength, shared }))
-    .sort((a, b) => b.strength - a.strength)
+  /** The stars tied to `i`, closest first, with what they share. Any likeness comes alone. */
+  function nearest (i) {
+    const all = map.ties
+      .filter(([a, b]) => a === i || b === i)
+      .map(([a, b, strength, , shared, sort = 0]) => ({ i: a === i ? b : a, strength, shared, sort }))
+      .sort((a, b) => b.strength - a.strength)
+    const alike = all.filter(x => !x.sort)
+    return alike.length ? alike : all
+  }
 
   function select (i) {
     if (i === selected && card.childElementCount) return
@@ -100,28 +105,31 @@ export function constellation ({ stars: items, map, kind, start, share, alone })
       h('p', { class: 'sky-who' }, x.about),
       near.length
         ? [
-            h('p', { class: 'sky-label' }, t(`sky.near.${kind}`)),
+            h('p', { class: 'sky-label' }, t(near[0].sort ? `sky.sort.${near[0].sort}` : `sky.near.${kind}`)),
             h('ul', { class: 'sky-near' }, near.map(n => h('li', null,
               h('a', { href: items[n.i].href }, items[n.i].name),
               h('span', null, share(n.shared))
-            )))
+            ))),
+            near[0].sort === 2 && h('p', { class: 'sky-label' }, t('sky.hint'))
           ]
-        : h('p', { class: 'sky-label' }, alone(selected)),
+        : h('p', { class: 'sky-label' }, t('sky.few')),
       h('a', { class: 'btn btn-moon', href: x.href }, t(`sky.open.${kind}`), icon('right', 18))
     )
   }
 
   function paint () {
+    // Not placed yet: the first drawing will paint it.
+    if (!points.length) return
     const shown = map.ties.filter(([a, b, , rank]) => rank < perStar || a === selected || b === selected)
     const near = new Set(nearest(selected).slice(0, 4).map(n => n.i))
     lines.replaceChildren(...shown
-      .filter(([a, b]) => (a !== selected && b !== selected) || near.has(a) || near.has(b))
-      .map(([a, b, strength]) => {
+      .filter(([a, b, , , , sort]) => sort || (a !== selected && b !== selected) || near.has(a) || near.has(b))
+      .map(([a, b, strength, , , sort]) => {
         const line = document.createElementNS(SVG, 'line')
-        const on = a === selected || b === selected
+        const on = (a === selected && near.has(b)) || (b === selected && near.has(a))
         ;[['x1', points[a][0]], ['y1', points[a][1]], ['x2', points[b][0]], ['y2', points[b][1]]]
           .forEach(([k, v]) => line.setAttribute(k, v.toFixed(1)))
-        line.setAttribute('class', on ? 'on' : '')
+        line.setAttribute('class', `${on ? 'on' : ''}${sort ? ` sort-${sort}` : ''}`)
         line.setAttribute('stroke-width', (0.6 + 1.6 * strength).toFixed(2))
         return line
       }))
@@ -204,5 +212,9 @@ export function constellation ({ stars: items, map, kind, start, share, alone })
     h('label', { for: 'ties' }, t('sky.links')), slider, amount, fullscreenButton(node)
   )
   node.append(tools)
+  if (map.ties.some(tie => tie[5])) {
+    node.append(h('ul', { class: 'legend sky-sorts', role: 'list' }, [0, 1, 2].map(sort =>
+      h('li', null, h('i', { class: `sort-${sort}` }), t(`sky.line.${sort}`)))))
+  }
   return node
 }
