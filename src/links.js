@@ -5,6 +5,7 @@ export const hymnalLink = key => `#/hinario/${key}`
 export const hymnLink = (key, i) => `#/hinario/${key}/${i + 1}`
 export const searchLink = (q, key) =>
   `#/busca${q ? `/${encodeURIComponent(q)}` : ''}${key ? `?em=${key}` : ''}`
+export const topicLink = (id, key) => `#/assunto/${id}${key ? `?em=${key}` : ''}`
 
 /** Saved items: a hymnal by its key, a hymn by "key#position". */
 export const hymnId = (key, i) => `${key}#${i + 1}`

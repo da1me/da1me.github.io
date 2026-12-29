@@ -1,5 +1,5 @@
 // Reads the address after "#". Addresses are in Portuguese, like the hymns.
-const SECTIONS = ['hinarios', 'palavras', 'constelacao']
+const SECTIONS = ['hinarios', 'assuntos', 'palavras', 'constelacao']
 
 /**
  * The hymnal meant by an address: "o-cruzeiro" is enough for
@@ -21,12 +21,12 @@ export function parseRoute (hash) {
     return { name: 'missing' }
   }
   const [first, key, at, ...rest] = parts
-  if (first === 'busca') {
-    return { name: 'search', q: parts.slice(1).join('/'), key: new URLSearchParams(query).get('em') || '' }
-  }
+  const within = new URLSearchParams(query).get('em') || ''
+  if (first === 'busca') return { name: 'search', q: parts.slice(1).join('/'), key: within }
   if (!first) return { name: 'home' }
   if (rest.length) return { name: 'missing' }
   if (first === 'hinario' && key) return at ? { name: 'hymn', key, at } : { name: 'hymnal', key }
+  if (first === 'assunto' && key && !at) return { name: 'topic', id: key, key: within }
   if (key) return { name: 'missing' }
   if (SECTIONS.includes(first)) return { name: 'home', section: first }
   if (first === 'favoritos') return { name: 'saved' }

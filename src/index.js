@@ -10,6 +10,7 @@ import { homeView } from './views/home.js'
 import { hymnalView } from './views/hymnal.js'
 import { hymnView } from './views/hymn.js'
 import { searchView, exampleLinks, warmUp } from './views/search.js'
+import { topicView } from './views/topic.js'
 import { savedView } from './views/saved.js'
 import { aboutView } from './views/about.js'
 import { failure, missing, refreshSaved } from './views/parts.js'
@@ -21,6 +22,7 @@ const views = {
   hymnal: hymnalView,
   hymn: hymnView,
   search: searchView,
+  topic: topicView,
   saved: savedView,
   about: aboutView,
   missing

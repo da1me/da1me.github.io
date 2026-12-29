@@ -1,6 +1,7 @@
 // Pieces shared by several pages.
 import { h, icon, share, toast, typeset, forgetsWeekly } from '../dom.js'
-import { t } from '../i18n.js'
+import { t, num } from '../i18n.js'
+import { topicLink } from '../links.js'
 
 /** The star that adds a hymn or hymnal to the favourites. */
 export function favouriteButton (app, id, changed) {
@@ -100,6 +101,10 @@ export function refreshSaved (root) {
 
 /** A few hymns have no title in the source, only their number. */
 export const hymnTitle = (title, n) => typeset(title) || t('hymn.untitled', n)
+
+/** A topic and how many hymns are on it. */
+export const topicChip = ({ index }, id) =>
+  h('a', { class: 'chip', href: topicLink(id) }, t(`topic.${id}`), h('small', null, num(index.topics[id])))
 
 /** A stanza keeps its own lines. */
 export const stanza = (text, lang = 'pt-BR') => h('p', { class: 'stanza', lang }, typeset(text))

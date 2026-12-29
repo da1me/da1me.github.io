@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { parseRoute, wholeKey } from '../src/routes.js'
-import { homeLink, hymnalLink, hymnLink, searchLink, hymnId, readId } from '../src/links.js'
+import { homeLink, hymnalLink, hymnLink, searchLink, topicLink, hymnId, readId } from '../src/links.js'
 
 test('every link leads back to what it names', () => {
   assert.deepEqual(parseRoute(homeLink()), { name: 'home' })
@@ -13,6 +13,9 @@ test('every link leads back to what it names', () => {
     assert.deepEqual(parseRoute(searchLink(q, 'o-cruzeiro')), { name: 'search', q, key: 'o-cruzeiro' })
   }
   assert.deepEqual(parseRoute(searchLink('')), { name: 'search', q: '', key: '' })
+  assert.deepEqual(parseRoute(homeLink('assuntos')), { name: 'home', section: 'assuntos' })
+  assert.deepEqual(parseRoute(topicLink('so-deus')), { name: 'topic', id: 'so-deus', key: '' })
+  assert.deepEqual(parseRoute(topicLink('dor', 'o-cruzeiro')), { name: 'topic', id: 'dor', key: 'o-cruzeiro' })
 })
 
 test('other addresses', () => {
@@ -22,6 +25,8 @@ test('other addresses', () => {
   assert.equal(parseRoute('#/sobre').name, 'about')
   assert.equal(parseRoute('#/nada').name, 'missing')
   assert.equal(parseRoute('#/hinario').name, 'missing')
+  assert.equal(parseRoute('#/assunto').name, 'missing')
+  assert.equal(parseRoute('#/assunto/dor/1').name, 'missing')
   assert.equal(parseRoute('#/hinario/a/1/2').name, 'missing')
   assert.equal(parseRoute('#/busca/%E0%A4%A').name, 'missing')
 })

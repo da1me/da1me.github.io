@@ -40,6 +40,7 @@ To try it, open <http://127.0.0.1:8092/> instead.
 | `scripts/buildCorpus.js`, `scripts/analysis.js` | Clean the texts, tell originals from translations, and compare hymns and hymnals. They write `hinos/site/` |
 | `src/` | The site's code, one file per page in `src/views/`. It is bundled into `scripts/dist/` |
 | `src/i18n.js` | Every sentence on the site, in Portuguese and English |
+| `src/topics.js` | The expressions behind each topic and name, such as friendship or the orishas |
 | `src/lexicon.js` | The words of each theme, their meanings in English, and the linking words left out of the counts |
 | `sw.js`, `src/offline.js` | Reading without internet |
 

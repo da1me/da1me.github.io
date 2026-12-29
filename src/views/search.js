@@ -2,10 +2,11 @@ import { h, fill, marked, typeset } from '../dom.js'
 import { t, num, getLang } from '../i18n.js'
 import { loadSearch, loadEnglishSearch } from '../data.js'
 import { createSearch, findHymnals, highlight, numberQuery } from '../search.js'
+import { topicsFor } from '../topics.js'
 import { fold } from '../text.js'
 import { glossOf } from '../lexicon.js'
 import { hymnalLink, hymnLink, searchLink, hymnId } from '../links.js'
-import { showMore, hymnTitle } from './parts.js'
+import { showMore, hymnTitle, topicChip } from './parts.js'
 
 const engines = {}
 
@@ -33,17 +34,44 @@ export const exampleLinks = () => t('search.examples').map(q => h('a', { class: 
 const LINES = 4
 
 /** The lines around the first match, with the matches marked. */
-function excerpt (text, result) {
+function excerpt (text, mark) {
   const lines = typeset(text).split('\n')
   let before = ''
-  const hit = highlight(typeset(text), result).some(([piece, on]) => {
+  const hit = mark(typeset(text)).some(([piece, on]) => {
     if (!on) before += piece
     return on
   })
   const at = hit ? before.split('\n').length - 1 : 0
   const from = Math.max(0, Math.min(at - 1, lines.length - LINES))
-  return marked(highlight(lines.slice(from, from + LINES).join('\n'), result))
+  return marked(mark(lines.slice(from, from + LINES).join('\n')))
 }
+
+/** One hymn in a list of results. `mark` splits a text into [piece, isMatch] pairs. */
+export function hitItem (app, x, { lang, mark, title = hymnTitle(x.title, x.n) }) {
+  const hymnal = app.index.hymnals[x.h]
+  return h('li', null,
+    h('a', {
+      class: 'hit',
+      href: hymnLink(hymnal.k, x.i),
+      onclick: () => { app.found = { id: hymnId(hymnal.k, x.i), lang, mark } }
+    },
+    h('span', { class: 'hit-title', lang: 'pt-BR' }, title),
+    h('span', { class: 'hit-from', lang: 'pt-BR' }, `${typeset(hymnal.t)}, ${x.n}`),
+    x.text && h('span', { class: 'hit-text', lang }, excerpt(x.text, mark))
+    ))
+}
+
+/** The hymnals with the most results, to narrow them to one. */
+export function facets ({ hymnals }, byHymnal, link) {
+  if (byHymnal.length < 2) return null
+  return h('nav', { class: 'chips facets', 'aria-label': t('results.where') },
+    byHymnal.slice(0, 5).map(([hi, n]) =>
+      h('a', { class: 'chip', href: link(hymnals[hi].k), lang: 'pt-BR' },
+        typeset(hymnals[hi].t), h('small', null, num(n)))))
+}
+
+/** Every hymn in Portuguese, for the pages that look through all of them. */
+export const allHymns = watch => engine('pt', loadSearch, watch).then(search => search.docs)
 
 export function searchView (app) {
   const { hymnals } = app.index
@@ -85,19 +113,14 @@ export function searchView (app) {
     render(q, chosen, pt, en)
   }
 
-  const row = (result, lang) => x => h('li', null,
-    h('a', {
-      class: 'hit',
-      href: hymnLink(hymnals[x.h].k, x.i),
-      onclick: () => {
-        const { terms, phrase } = result
-        app.found = { id: hymnId(hymnals[x.h].k, x.i), result: { terms, phrase, lang } }
-      }
-    },
-    h('span', { class: 'hit-title', lang: 'pt-BR' }, lang === 'en' ? hymnTitle(x.title, x.n) : marked(highlight(hymnTitle(x.title, x.n), result))),
-    h('span', { class: 'hit-from', lang: 'pt-BR' }, `${typeset(hymnals[x.h].t)}, ${x.n}`),
-    x.text && h('span', { class: 'hit-text', lang }, excerpt(x.text, result))
-    ))
+  function row (result, lang) {
+    const mark = text => highlight(text, result)
+    return x => hitItem(app, x, {
+      lang,
+      mark,
+      title: lang === 'en' ? undefined : marked(mark(hymnTitle(x.title, x.n)))
+    })
+  }
 
   /** Links to a hymnal by its name, or to a hymn by hymnal and number. */
   function direct (q, docs, chosen) {
@@ -111,15 +134,6 @@ export function searchView (app) {
       ? found.flatMap(hi => docs.filter(d => d.h === hi && String(d.n) === numbered.number)).slice(0, 6)
       : []
     return { hymns, hymnals: hymns.length ? [] : found.slice(0, 4) }
-  }
-
-  /** Narrow the results to one hymnal. */
-  function facets (q, byHymnal) {
-    if (byHymnal.length < 2) return null
-    return h('nav', { class: 'chips facets', 'aria-label': t('results.where') },
-      byHymnal.slice(0, 5).map(([hi, n]) =>
-        h('a', { class: 'chip', href: searchLink(q, hymnals[hi].k), lang: 'pt-BR' },
-          typeset(hymnals[hi].t), h('small', null, num(n)))))
   }
 
   function render (q, chosen, ptEngine, enEngine) {
@@ -143,7 +157,10 @@ export function searchView (app) {
     const list = (result, lang) => showMore(result.matches, 20, 40, row(result, lang), t('results.more'))
     const nothing = !count && !near.hymns.length && !near.hymnals.length
 
+    const topics = chosen < 0 ? topicsFor(q) : []
+
     fill(body,
+      topics.length > 0 && h('p', { class: 'chips on-topic' }, h('span', null, t('results.topic')), topics.map(id => topicChip(app, id))),
       gloss && h('p', { class: 'lead' }, t('results.meaning', { word: first.terms[0].word, gloss })),
       count > 0 && first.corrected && h('p', { class: 'lead' }, t('results.corrected', first.corrected)),
       first === en && h('p', { class: 'lead' }, t('results.english')),
@@ -152,7 +169,7 @@ export function searchView (app) {
       near.hymnals.length > 0 && h('ul', { class: 'found-hymnals', role: 'list' }, near.hymnals.map(hi => h('li', null,
         h('a', { href: hymnalLink(hymnals[hi].k), lang: 'pt-BR' },
           h('b', null, typeset(hymnals[hi].t)), h('span', null, `${hymnals[hi].p}, ${t('count.hymns', hymnals[hi].n)}`))))),
-      chosen < 0 && facets(q, first.byHymnal),
+      chosen < 0 && facets(app.index, first.byHymnal, key => searchLink(q, key)),
       count > 0 && list(first, first === pt ? 'pt-BR' : 'en'),
       !usePt && !useEn && pt.maybe.length > 0 && [
         h('h2', null, t('results.maybe')),

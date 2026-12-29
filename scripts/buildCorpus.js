@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url'
 import { cleanText, tidyTitle, words, hymnalKey, hash } from '../src/text.js'
 import { THEMES } from '../src/lexicon.js'
 import { createSearch } from '../src/search.js'
+import { TOPIC_IDS, findTopic } from '../src/topics.js'
 import {
   scoreLanguages,
   splitLanguages,
@@ -153,6 +154,7 @@ const index = {
     w: h.distinctive.slice(0, 3).map(([w]) => w)
   })),
   themes,
+  topics: Object.fromEntries(TOPIC_IDS.map(id => [id, findTopic(search.docs, id).matches.length])),
   map: {
     xy: positions.map(([x, y]) => [round(x, 3), round(y, 3)]),
     // [hymnal, hymnal, strength 0–1, rank among its closest, shared words]

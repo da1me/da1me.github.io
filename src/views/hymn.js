@@ -1,7 +1,6 @@
 import { h, fill, icon, store, typeset, marked } from '../dom.js'
 import { t, getLang } from '../i18n.js'
 import { loadHymnal } from '../data.js'
-import { highlight } from '../search.js'
 import { hymnalLink, hymnLink, hymnId } from '../links.js'
 import { favouriteButton, shareButton, notes, missing, hymnTitle } from './parts.js'
 import { jumpButton } from './hymnList.js'
@@ -49,9 +48,9 @@ export async function hymnView (app, { key, at }) {
   const hasPt = hymn.pt.length > 0
   const hasEn = Boolean(hymn.en && hymn.en.length)
   const paired = hasPt && hasEn && hymn.pt.length === hymn.en.length
-  const found = app.found && app.found.id === hymnId(key, i) ? app.found.result : null
+  const found = app.found && app.found.id === hymnId(key, i) ? app.found : null
   const verse = (text, lang) => h('p', { class: 'stanza', lang },
-    found && found.lang === lang ? marked(highlight(typeset(text), found)) : typeset(text))
+    found && found.lang === lang ? marked(found.mark(typeset(text))) : typeset(text))
 
   const sheet = h('div', { class: 'sheet' })
   const versions = h('div', { class: 'seg', role: 'group', 'aria-label': t('hymn.version') })

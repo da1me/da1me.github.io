@@ -6,7 +6,8 @@ import { glossOf } from '../lexicon.js'
 import { hymnalLink, hymnLink, hymnId, searchLink } from '../links.js'
 import { constellation } from '../constellation.js'
 import { canKeep, watch, keepAll, dropAll } from '../offline.js'
-import { favouriteButton, stanza } from './parts.js'
+import { TOPICS } from '../topics.js'
+import { favouriteButton, stanza, topicChip } from './parts.js'
 
 const today = () => {
   const d = new Date()
@@ -215,12 +216,24 @@ function directory ({ index }, below) {
   ))
 }
 
+function topics (app) {
+  return h('section', { class: 'band band-soft', id: 'assuntos' }, h('div', { class: 'wrap' },
+    h('div', { class: 'head' }, h('div', null, h('h2', null, t('topics.title')), h('p', null, t('topics.sub')))),
+    h('div', { class: 'topics' }, Object.entries(TOPICS).map(([group, list]) =>
+      h('section', null,
+        h('h3', null, t(`topics.${group}`)),
+        h('ul', { class: 'chips', role: 'list' }, Object.keys(list).map(id => h('li', null, topicChip(app, id))))
+      )
+    ))
+  ))
+}
+
 function themes ({ index }) {
   const most = Math.max(...Object.values(index.themes).flat().map(([, n]) => n))
   const love = index.themes.virtues.find(([w]) => w === 'amor')
   const percent = num(Math.round((100 * (love ? love[1] : most)) / index.totals.hymns))
   const english = getLang() === 'en'
-  return h('section', { class: 'band band-soft', id: 'palavras' }, h('div', { class: 'wrap' },
+  return h('section', { class: 'band', id: 'palavras' }, h('div', { class: 'wrap' },
     h('div', { class: 'head' }, h('div', null, h('h2', null, t('words.title', percent)), h('p', null, t('words.sub')))),
     h('div', { class: 'themes' }, Object.entries(index.themes).map(([theme, list]) =>
       h('section', { class: `theme t-${theme}` },
@@ -252,7 +265,7 @@ export async function homeView (app, { section }) {
     fill(back, shelf(app))
     if (offline) offline.refresh()
   }
-  const node = h('div', null, back, today.section, directory(app, offline), themes(app), sky(app))
+  const node = h('div', null, back, today.section, directory(app, offline), topics(app), themes(app), sky(app))
   // Going straight to a section: let the hymn above it settle first.
   if (section) await Promise.race([today.ready, new Promise(resolve => setTimeout(resolve, 1200))])
   return { title: '', node, refresh }

@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { createSearch } from '../src/search.js'
+import { TOPIC_IDS, findTopic } from '../src/topics.js'
 import { wholeKey } from '../src/routes.js'
 import { fold } from '../src/text.js'
 
@@ -48,6 +49,15 @@ test('the count shown for a word is the count its search finds', options, () => 
   const search = createSearch(read('search'))
   assert.equal(search.size, index.totals.hymns)
   Object.values(index.themes).flat().forEach(([word, n]) => assert.equal(search.count(word), n, word))
+})
+
+test('every topic has hymns, as many as announced', options, () => {
+  const { docs } = createSearch(read('search'))
+  assert.deepEqual(Object.keys(index.topics), TOPIC_IDS)
+  TOPIC_IDS.forEach(id => {
+    assert.ok(index.topics[id] > 0, id)
+    assert.equal(findTopic(docs, id).matches.length, index.topics[id], id)
+  })
 })
 
 test('the title alone leads to every hymnal', options, () => {
