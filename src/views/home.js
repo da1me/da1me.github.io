@@ -2,12 +2,14 @@ import { h, fill, icon, store, toast, typeset, forgetsWeekly } from '../dom.js'
 import { t, num, getLang } from '../i18n.js'
 import { loadHymnal } from '../data.js'
 import { fold, hash, words } from '../text.js'
-import { glossOf } from '../lexicon.js'
-import { hymnalLink, hymnLink, hymnId, searchLink } from '../links.js'
-import { constellation } from '../constellation.js'
+import { glossOf, written } from '../lexicon.js'
+import { hymnalLink, hymnLink, hymnId, wordLink, compareLink, studyLink } from '../links.js'
+import { withTip } from '../charts.js'
 import { canKeep, watch, keepAll, dropAll } from '../offline.js'
 import { TOPICS } from '../topics.js'
-import { favouriteButton, stanza, topicChip } from './parts.js'
+import { favouriteButton, stanza, topicChip, whose } from './parts.js'
+import { sky } from './sky.js'
+import { invitation } from './invitation.js'
 
 const today = () => {
   const d = new Date()
@@ -78,7 +80,7 @@ function daily (app) {
         h('p', { class: 'daily-label' }, icon('sunrise', 23), t(random ? 'daily.random' : 'daily.today')),
         h('div', { class: 'row' }, title, favouriteButton(app, hymnId(hymnal.k, i))),
         h('p', { class: 'daily-from', lang: 'pt-BR' },
-          h('a', { href: hymnalLink(hymnal.k) }, `${typeset(hymnal.t)}, ${hymn.n}`), ' · ', hymnal.p),
+          h('a', { href: hymnalLink(hymnal.k) }, `${typeset(hymnal.t)}, ${hymn.n}`), ' · ', hymn.by || whose(hymnal)),
         h('div', { class: 'row daily-actions' },
           h('a', { class: 'btn btn-main', href: link }, icon('book'), t('daily.read')),
           h('button', { class: 'btn', type: 'button', onclick: () => show(true) }, icon('shuffle'), t('daily.another'))
@@ -148,16 +150,17 @@ function keeper ({ index }) {
 
 function directory ({ index }, below) {
   const items = index.hymnals.map((x, i) => ({
-    text: ` ${fold(`${x.t} ${x.p}`)}`,
+    text: ` ${fold(`${x.t} ${whose(x)}`)}`,
     hymnal: x,
     node: h('li', null,
       h('a', { class: 'entry', href: hymnalLink(x.k) },
         h('span', { class: `cover cover-${i % 6}`, 'aria-hidden': 'true' }),
         h('span', { class: 'entry-title', lang: 'pt-BR' }, typeset(x.t)),
-        h('span', { class: 'entry-who', lang: 'pt-BR' }, x.p),
+        h('span', { class: 'entry-who', lang: x.p ? 'pt-BR' : false }, whose(x)),
         h('span', { class: 'entry-count' }, t('count.hymns', x.n),
+          x.l === 'en' && ` · ${t('hymnals.english')}`,
           x.e && h('span', { class: 'entry-en' }, ' · ', t('count.translated', x.e))),
-        h('span', { class: 'entry-words', lang: 'pt-BR' }, x.w.join(' · '))
+        h('span', { class: 'entry-words', lang: x.l === 'en' ? 'en' : 'pt-BR' }, x.w.map(written).join(' · '))
       ))
   }))
   const title = h('h2', { 'aria-live': 'polite' }, t('hymnals.title', items.length))
@@ -217,7 +220,7 @@ function directory ({ index }, below) {
 }
 
 function topics (app) {
-  return h('section', { class: 'band band-soft', id: 'assuntos' }, h('div', { class: 'wrap' },
+  return h('section', { class: 'band', id: 'assuntos' }, h('div', { class: 'wrap' },
     h('div', { class: 'head' }, h('div', null, h('h2', null, t('topics.title')), h('p', null, t('topics.sub')))),
     h('div', { class: 'topics' }, Object.entries(TOPICS).map(([group, list]) =>
       h('section', null,
@@ -231,33 +234,47 @@ function topics (app) {
 function themes ({ index }) {
   const most = Math.max(...Object.values(index.themes).flat().map(([, n]) => n))
   const love = index.themes.virtues.find(([w]) => w === 'amor')
-  const percent = num(Math.round((100 * (love ? love[1] : most)) / index.totals.hymns))
+  const share = n => num(Math.round((100 * n) / index.totals.hymns))
   const english = getLang() === 'en'
   return h('section', { class: 'band', id: 'palavras' }, h('div', { class: 'wrap' },
-    h('div', { class: 'head' }, h('div', null, h('h2', null, t('words.title', percent)), h('p', null, t('words.sub')))),
+    h('div', { class: 'head' }, h('div', null, h('h2', null, t('words.title', share(love ? love[1] : most))), h('p', null, t('words.sub')))),
     h('div', { class: 'themes' }, Object.entries(index.themes).map(([theme, list]) =>
       h('section', { class: `theme t-${theme}` },
         h('h3', null, t(`theme.${theme}`)),
-        h('ul', { role: 'list' }, list.map(([word, n]) => h('li', null,
-          h('a', { class: 'bar', href: searchLink(word) },
-            h('span', { class: 'bar-word' }, h('span', { lang: 'pt-BR' }, word), english && h('small', null, glossOf(word))),
+        h('ul', { role: 'list' }, list.map(([word, n]) => h('li', null, withTip(
+          h('a', { class: 'bar', href: wordLink(word) },
+            h('span', { class: 'bar-word' }, h('span', { lang: 'pt-BR' }, written(word)), english && h('small', null, glossOf(word))),
             h('span', { class: 'bar-n' }, num(n)),
             h('span', { class: 'bar-line', 'aria-hidden': 'true' }, h('i', { vars: { width: `${((100 * n) / most).toFixed(1)}%` } }))
-          )
-        )))
+          ), [t('count.hymns', n), t('words.share', { word: written(word), share: share(n) })]
+        ))))
       )
     ))
   ))
 }
 
-function sky (app) {
-  return h('section', { class: 'band night-band', id: 'constelacao' }, h('div', { class: 'wrap' },
-    h('div', { class: 'head' }, h('div', null, h('h2', null, t('sky.title')), h('p', null, t('sky.sub')))),
-    constellation(app)
+/** What the studies found, in four numbers. */
+function findings ({ index }) {
+  const { shared, hundred, rhyme, eu, nos } = index.findings
+  const [a, b, n] = rhyme
+  const cards = [
+    [`${num(shared)}%`, t('find.shared'), 'versos'],
+    [`${num(hundred)}%`, t('find.hundred'), 'vocabulario'],
+    [`${written(a)} · ${written(b)}`, t('find.rhyme', n), 'rimas'],
+    [`${num(eu)}%`, t('find.voices', num(nos)), 'vozes']
+  ]
+  return h('section', { class: 'band band-soft', id: 'achados' }, h('div', { class: 'wrap' },
+    h('div', { class: 'head' }, h('div', null, h('h2', null, t('find.title')), h('p', null, t('find.sub')))),
+    h('ul', { class: 'findings', role: 'list' }, cards.map(([figure, text, part]) => h('li', null,
+      h('a', { href: `${studyLink}/${part}` }, h('b', null, figure), h('span', null, text))))),
+    h('div', { class: 'row findings-more' },
+      h('a', { class: 'btn btn-main', href: studyLink }, t('find.all')),
+      h('a', { class: 'btn', href: compareLink() }, t('find.compare')))
   ))
 }
 
 export async function homeView (app, { section }) {
+  const stars = sky(app)
   const today = daily(app)
   const back = h('div')
   const offline = keeper(app)
@@ -265,8 +282,9 @@ export async function homeView (app, { section }) {
     fill(back, shelf(app))
     if (offline) offline.refresh()
   }
-  const node = h('div', null, back, today.section, directory(app, offline), topics(app), themes(app), sky(app))
-  // Going straight to a section: let the hymn above it settle first.
-  if (section) await Promise.race([today.ready, new Promise(resolve => setTimeout(resolve, 1200))])
+  const node = h('div', null,
+    stars.section, topics(app), themes(app), findings(app), back, today.section, directory(app, offline), invitation())
+  // Going straight to a section: let what is above it settle first.
+  if (section) await Promise.race([Promise.all([stars.ready, today.ready]), new Promise(resolve => setTimeout(resolve, 1500))])
   return { title: '', node, refresh }
 }

@@ -51,3 +51,7 @@ export async function loadIndex () {
 export const loadHymnal = key => once(`${key}.json`)
 export const loadSearch = watch => once('search.json', watch)
 export const loadEnglishSearch = watch => once('search-en.json', watch)
+export const loadSky = () => once('sky.json')
+export const loadPeople = () => once('people.json')
+export const loadStudy = () => once('study.json')
+export const loadWords = () => once('words.json')

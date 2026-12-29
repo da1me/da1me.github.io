@@ -17,9 +17,12 @@ hand. Run `make b` to rebuild them after changing anything in `src/`, `scripts/`
   how to show them.
 - Leave the hymnals in `hinos/td.json` as they are. It has the only copy of the
   translations, and the first positions come from it.
-- `src/text.js`, `src/lexicon.js`, `src/search.js` and `src/topics.js` run both in the
-  build and in the browser, so the numbers on the site match the lists they open. Keep
+- `src/text.js`, `src/lexicon.js`, `src/search.js`, `src/stats.js` and `src/topics.js` run
+  both in the build and in the browser, so the numbers on the site match the lists they open. Keep
   them free of browser and Node APIs.
+- The site is for studying the hymns through text mining and exegesis. Reading and
+  searching serve that: do not describe it as a site for reading and searching.
+- Say only what the numbers support, and explain in "About" how a new one is made.
 - Every sentence shown on the site is in `src/i18n.js`, in both languages.
 - A new file that the browser loads must also be copied in the "Stage site" step of
   `.github/workflows/pages.yml`, and match `isOurs` in `sw.js` to work offline.

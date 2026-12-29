@@ -1,9 +1,11 @@
 import { h, fill, icon, store, typeset, marked } from '../dom.js'
 import { t, getLang } from '../i18n.js'
+import { written } from '../lexicon.js'
 import { loadHymnal } from '../data.js'
-import { hymnalLink, hymnLink, hymnId, inOrder } from '../links.js'
+import { hymnalLink, hymnLink, hymnId, personLink, inOrder } from '../links.js'
 import { groupLines, mostBars } from '../bars.js'
-import { favouriteButton, shareButton, notes, missing, hymnTitle } from './parts.js'
+import { favouriteButton, shareButton, notes, missing, hymnTitle, personName, whose } from './parts.js'
+import { hymnStudy } from './hymnStudy.js'
 import { jumpButton } from './hymnList.js'
 import { autoScroll } from './scroll.js'
 
@@ -69,12 +71,15 @@ export async function hymnView (app, { key, at }) {
   const hasEn = Boolean(hymn.en && hymn.en.length)
   const paired = hasPt && hasEn && hymn.pt.length === hymn.en.length
   const found = app.found && app.found.id === hymnId(key, i) ? app.found : null
-  /** Stanza `k` in Portuguese or English. `alone`: with only its own language above it. */
-  const verse = (lang, k, alone) => {
-    const english = lang === 'en'
+  const received = hymn.lang === 'es' ? 'es' : 'pt-BR'
+  /** Stanza `k` as it is in `pt` or in `en`. `alone`: with only its own language above it. */
+  const verse = (side, k, alone) => {
+    const english = side === 'en'
+    // A hymn sung in two languages says which one each stanza is in.
+    const lang = english || (hymn.mix && hymn.mix[k] === 'e') ? 'en' : received
     const text = typeset((english ? hymn.en : hymn.pt)[k])
     const bars = english ? hymn.enBars : hymn.bars
-    const pieces = found && found.lang === lang ? found.mark(text) : [[text, false]]
+    const pieces = found && (found.lang === side || (found.lang === 'pt-BR' && !hasPt)) ? found.mark(text) : [[text, false]]
     if (!bars) return h('p', { class: 'stanza', lang }, marked(pieces))
     const attributes = { class: 'stanza is-barred', lang, vars: { '--bars': mostBars(bars) } }
     // A bar cannot come down from the stanza before if a translation is in between.
@@ -119,10 +124,11 @@ export async function hymnView (app, { key, at }) {
     show(hidesMatch ? 'both' : ['pt', 'en', 'both'].includes(chosen) ? chosen : first)
   } else if (hasPt) {
     show('pt')
-    if (getLang() === 'en') {
+    if (getLang() === 'en' && hymn.lang !== 'en') {
+      const from = hymn.lang === 'es' ? 'es' : 'pt'
       const text = encodeURIComponent(hymn.pt.join('\n\n'))
       sheet.prepend(h('p', { class: 'small' }, t('hymn.noEnglish'), ' ',
-        h('a', { href: `https://translate.google.com/?sl=pt&tl=en&text=${text}`, target: '_blank', rel: 'noopener' }, t('hymn.machine'))))
+        h('a', { href: `https://translate.google.com/?sl=${from}&tl=en&text=${text}`, target: '_blank', rel: 'noopener' }, t('hymn.machine'))))
     }
   } else if (hasEn) {
     show('en')
@@ -147,7 +153,12 @@ export async function hymnView (app, { key, at }) {
   const before = order[here - 1]
   const after = here < 0 ? undefined : order[here + 1]
   const page = hymn.id && !hymn.gone ? `https://nossairmandade.com/hymn/${hymn.id}` : data.source
-  const details = [hymn.form && t('hymn.form', hymn.form), hymn.to && t('hymn.to', hymn.to)].filter(Boolean).join(' · ')
+  const details = [
+    hymn.lang && hasPt && hasEn && t('hymn.received.en'),
+    hymn.form && t('hymn.form', hymn.form),
+    hymn.to && (hymn.toWho ? h('a', { href: personLink(hymn.toWho) }, t('hymn.to', hymn.to)) : t('hymn.to', hymn.to))
+  ].filter(Boolean).flatMap((x, k) => (k ? [' · ', x] : [x]))
+  const author = hymn.by ? personName(hymn.who, hymn.by) : hymnal.p ? personName(data.who, hymnal.p) : null
   const turns = h('nav', { class: 'turns', 'aria-label': hymnal.t },
     turn(before, 'hymn.prev', 'prev'),
     here >= 0 && jumpButton(hymnal, data, i),
@@ -166,30 +177,31 @@ export async function hymnView (app, { key, at }) {
       h('p', { class: 'crumbs' }, h('a', { href: hymnalLink(key), lang: 'pt-BR' }, icon('left', 18), typeset(hymnal.t)))),
     node: h('article', { class: 'wrap hymn' },
       h('header', { class: 'hymn-head' },
-        h('p', { class: 'hymn-from' }, h('span', { class: 'paper' }, `${typeset(hymnal.t)}, `), `${hymn.n} · ${hymn.by || hymnal.p}`),
+        h('p', { class: 'hymn-from' }, h('span', { class: 'paper' }, `${typeset(hymnal.t)}, `), hymn.n, author && [' · ', author]),
         h('h1', { lang: 'pt-BR', tabindex: '-1' }, title),
-        details && h('p', { class: 'hymn-details' }, details),
+        details.length > 0 && h('p', { class: 'hymn-details' }, details),
         h('div', { class: 'row hymn-tools' },
           hasPt && hasEn && versions,
           (hasPt || hasEn) && h('div', { class: 'row tight' }, sizeButtons(sheet)),
           (hasPt || hasEn) && scroll.start,
           favouriteButton(app, hymnId(key, i)),
-          shareButton(`${title} · ${hymnal.t}, ${hymnal.p}`),
+          shareButton(`${title} · ${hymnal.t}, ${whose(hymnal)}`),
           (hasPt || hasEn) && h('button', { class: 'icon-btn print', type: 'button', title: t('hymn.print'), 'aria-label': t('hymn.print'), onclick: () => window.print() }, icon('print'))
         )
       ),
       h('div', null, sheet,
         h('p', { class: 'small hymn-source' }, barsNote, page && h('a', { href: page, rel: 'noopener' }, t(hymn.audio ? 'hymn.listen' : 'hymnal.source'), icon('out', 16)))),
       turns,
+      (hasPt || hasEn) && hymnStudy(app, hi, i),
       h('div', { class: 'pair after' },
         (hymn.same || hymn.related) && h('div', { class: 'stack' },
           hymn.same && h('section', null, h('h2', null, t('hymn.same')),
             h('ul', { class: 'near', role: 'list' }, hymn.same.map(place).map(x => h('li', null,
-              h('a', { href: x.link, lang: 'pt-BR' }, h('b', null, `${typeset(x.to.t)}, ${x.n}`), h('span', null, x.to.p)))))),
+              h('a', { href: x.link, lang: 'pt-BR' }, h('b', null, `${typeset(x.to.t)}, ${x.n}`), h('span', null, whose(x.to))))))),
           hymn.related && h('section', null, h('h2', null, t('hymn.related')),
             h('ul', { class: 'near', role: 'list' }, hymn.related.map(r => [place(r), r[4]]).map(([x, shared]) => h('li', null,
               h('a', { href: x.link, lang: 'pt-BR' }, h('b', null, typeset(x.name)), h('span', null, `${typeset(x.to.t)}, ${x.n}`)),
-              h('small', null, t('shared', shared.join(', '))))))
+              h('small', null, t('shared', shared.map(written).join(', '))))))
           )
         ),
         notes(app, hymnId(key, i))

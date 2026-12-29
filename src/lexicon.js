@@ -32,7 +32,7 @@ quer quero queres querem queira queiram quiser quiserem quis queria querendo
 pode podem podemos posso possa poder pude puder podermos
 devo deve devem devemos dever
 sei sabe saber ver vi vejo veja vê diz digo dizer disse dizendo dito dizem dizia
-so sao nao voce b c d f g m p s u i abc
+so sao nao voce b c d f g m p s u i x abc
 `
 
 const STOP_WORDS = new Set(STOP.split(/\s+/).filter(Boolean))
@@ -49,11 +49,27 @@ he she it we they my your his her our their this that these those with from by w
 which what when where there here all not or an
 `
 
+// What to leave out when counting the words of hymns received in English.
+const ENGLISH = new Set(`${STOP_ENGLISH}
+a me us him them am do does did don t s so as for but if no nor can may let mine yours
+who whom its it's into up out o oh ve re ll m d just like could should must than then too
+very one ones each every any some i'm i've i'll you're we're we'll it'll he's she's that's
+there's don't can't won't isn't about upon through throughout within without while until
+because how why also only ever am've having being doing done again more most much many
+other others own same such both few off over under before after between during against
+la na oh ah hey yeah gonna wanna gotta
+`.split(/\s+/).filter(Boolean))
+
+export const isEnglishStopWord = word => ENGLISH.has(word)
+
 const strip = word => word.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 const STOP_FOLDED = new Set([...STOP_WORDS, ...STOP_ENGLISH.split(/\s+/).filter(Boolean)].map(strip))
 
 /** The same test for words that already lost their accents, as in a search. */
 export const isFoldedStopWord = word => STOP_FOLDED.has(word)
+
+// The same name, written in another way in some hymnals.
+export const VARIANTS = { yemanjá: 'iemanjá', yemanja: 'iemanjá', xango: 'xangô', oxossí: 'oxossi' }
 
 // Words people sing about, grouped by theme, with an English gloss for readers
 // who do not know Portuguese. Plurals are matched automatically (see `forms`).
@@ -298,3 +314,23 @@ export function glossOf (word) {
   const hit = THEME_OF.get(word) || FOLDED.get(word)
   return hit ? THEMES[hit.theme][hit.word] : ''
 }
+
+/* The same themes in hymns received in English, read from the glosses. */
+const ENGLISH_THEME = new Map()
+Object.entries(THEMES).forEach(([theme, list]) => Object.values(list).forEach(gloss => {
+  gloss.toLowerCase().split(', ').map(x => x.replace(/^(to|the) /, '')).filter(x => !x.includes(' '))
+    .forEach(word => { if (!ENGLISH_THEME.has(word)) ENGLISH_THEME.set(word, theme) })
+}))
+
+export const themeOfEnglish = word =>
+  ENGLISH_THEME.get(word) || ENGLISH_THEME.get(word.replace(/s$/, '')) || ENGLISH_THEME.get(word.replace(/es$/, '')) || ''
+
+// Written with a capital wherever they appear.
+const PROPER = new Set((
+  'deus jesus cristo maria joão conceição juramidam josé miguel irineu sebastião salomão isabel pedro gabriel davi ' +
+  'noé ogum iemanjá oxum oxalá oxossi xangô iansã nanã jurema tucum soloína marachimbé currupipipiraguá daime aruanda ' +
+  'raimundo alfredo rafael ricardo rita madalena antônio luiz francisco nazaré belém brasil jerusalém'
+).split(' '))
+
+/** A word from the counts, which are in lower case, as it should be shown. */
+export const written = word => (PROPER.has(word) ? word[0].toUpperCase() + word.slice(1) : word)

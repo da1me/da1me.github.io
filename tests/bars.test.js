@@ -47,7 +47,7 @@ test('a hymnal becomes a .lvr file with the original texts, in order', () => {
       { n: '9', t: 'Saiu', pt: [], gone: true },
       { n: '1', t: 'My Leaf', pt: ['b'], en: ['y'], enFirst: true },
       { n: '3', t: 'Sem Letra', pt: [] },
-      { n: '3', t: 'Nas Duas', pt: ['c'], en: ['z'], enFirst: true, both: true },
+      { n: '3', t: 'Nas Duas', pt: ['c', 'z'], mix: 'pe' },
       { n: '4', t: '', pt: [] }
     ]
   })
@@ -57,7 +57,7 @@ test('a hymnal becomes a .lvr file with the original texts, in order', () => {
       { hnumero: '1', title: 'My Leaf', recebidopor: 'Ana', words: [{ l: [{ t: 'y' }] }] },
       { hnumero: '2', title: 'Luz Da Mata', recebidopor: 'Rui', ofereceupara: 'Bia', notation: 'valsa', words: [{ l: [{ t: 'a' }] }], noss_id: '7' },
       { hnumero: '3', title: 'Sem Letra', recebidopor: 'Ana', words: [], wm: 1 },
-      { hnumero: '3', title: 'Nas Duas', recebidopor: 'Ana', words: [{ l: [{ t: 'z' }] }, { l: [{ t: 'c' }] }] },
+      { hnumero: '3', title: 'Nas Duas', recebidopor: 'Ana', words: [{ l: [{ t: 'c' }] }, { l: [{ t: 'z' }] }] },
       { hnumero: '4', title: '', recebidopor: 'Ana', words: [], missing: 1 }
     ]
   })

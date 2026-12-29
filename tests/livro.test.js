@@ -32,7 +32,7 @@ test('a corrected title or a number without a title still match the first time',
 const line = (t, r, more) => ({ t, ...(r && { r }), ...more })
 const file = {
   a: { 1: { t: 'Ana' }, 2: { t: 'Rui' } },
-  h: { 1: { t: 'Folhas', hnid: '44', sids: [{ '#': '1', sid: 0 }] }, 2: { t: 'Outro', hnid: '45', sids: [] } },
+  h: { 1: { t: 'Folhas', hnid: '44', sids: [{ '#': '1', sid: 0 }] }, 2: { t: 'Outro', hnid: '45', sids: [{ '#': '1', sid: 1 }] } },
   s: [{
     t: 'Rio',
     nid: '7',
@@ -41,7 +41,7 @@ const file = {
     n: 'valsa',
     audio: '1',
     w: [{ l: [line('a', '1'), line('b', '1', { s: true }), line('c', '2'), line('d', '2'), line('e', '2', { p: true })] }, { l: [line('f'), line('g', undefined, { p: true })] }]
-  }]
+  }, { t: 'Mar', nid: '8', aid: 1, w: [{ l: [line('h')] }] }]
 }
 const site = [
   { key: 'folhas-ana', person: 'Madrinha Ana', source: 'https://nossairmandade.com/hinario/44/Folhas', hymns: [{ n: '1', t: 'Rio' }] },
@@ -49,7 +49,7 @@ const site = [
 ]
 
 test('the file is read with its bars, and what is missing is told', () => {
-  const { hymnals, absent, others } = readLivro(file, site)
+  const { hymnals, absent } = readLivro(file, site)
   assert.deepEqual(hymnals['folhas-ana'].hymns, [{
     id: '7',
     n: '1',
@@ -61,12 +61,40 @@ test('the file is read with its bars, and what is missing is told', () => {
     w: [['a\nb\nc\nd', '11s22'], ['e', 'p2'], ['f', ''], ['g', '']]
   }])
   assert.deepEqual(absent, ['longe-ana'])
-  assert.deepEqual(others, ['Outro'])
 })
 
-test('a hymnal that left the file stays as it was', () => {
+test('a hymnal of the 2024 copy that is not in the file stays as it was', () => {
   const kept = { 'longe-ana': { t: 'Longe', hymns: [{ id: '3', n: '1', t: 'Mar' }] } }
   assert.deepEqual(readLivro(file, site, kept).hymnals['longe-ana'], kept['longe-ana'])
+})
+
+test('the other hymnals of the file come in, with a key that stays when the name changes', () => {
+  const first = readLivro(file, site).hymnals
+  assert.deepEqual(first['outro-ana'], { t: 'Outro', p: 'Ana', id: '45', hymns: [{ id: '8', n: '1', t: 'Mar', w: [['h', '']] }] })
+
+  const renamed = { ...file, h: { 1: file.h[1], 2: { ...file.h[2], t: 'Novo' } } }
+  const next = readLivro(renamed, site, first).hymnals
+  assert.deepEqual(Object.keys(next), Object.keys(first))
+  assert.equal(next['outro-ana'].t, 'Novo')
+})
+
+test('one that came from the file and left it goes away, but its places are kept', () => {
+  const first = readLivro(file, site).hymnals
+  const without = { ...file, h: { 1: file.h[1] } }
+  assert.deepEqual(readLivro(without, site, first).hymnals['outro-ana'].hymns, [{ id: '8', n: '1', t: 'Mar', gone: 1 }])
+  assert.equal(readLivro(file, site, readLivro(without, site, first).hymnals).hymnals['outro-ana'].hymns[0].gone, undefined)
+})
+
+test('a hymnal is under whoever received most of it, and a collection under nobody', () => {
+  const song = (aid, hids = [1]) => ({ t: 'x', aid, hids })
+  const under = songs => {
+    const one = { a: { 1: { t: 'Ana' }, 2: { t: 'Rui' } }, s: songs, h: { 1: { t: 'Um', hnid: '9', sids: songs.map((_, sid) => ({ '#': '1', sid })) } } }
+    return Object.values(readLivro(one, []).hymnals)[0].p
+  }
+  assert.equal(under([song(1), song(1), song(2)]), 'Ana')
+  assert.equal(under([song(1), song(2)]), '')
+  // Taken from other hymnals: most is not enough.
+  assert.equal(under([song(1, [1, 2]), song(1, [1, 2]), song(2, [1, 2])]), '')
 })
 
 test('changes names what the update did to each hymn', () => {
@@ -100,6 +128,11 @@ test('the translation is kept, and joined where the new text joins stanzas', () 
 test('a hymn received in English keeps its Portuguese beside it', () => {
   const { pt, en, enFirst } = hymn([...EN, ...PT], EN)
   assert.deepEqual([pt, en, enFirst], [PT, EN, true])
+})
+
+test('a hymn sung in two languages is one text, in its order', () => {
+  const { pt, en, mix } = hymn([], [PT[0], EN[0], PT[1]])
+  assert.deepEqual([pt, en, mix], [[PT[0], EN[0], PT[1]], [], 'pep'])
 })
 
 test('verses the source has dropped are not taken for a translation', () => {

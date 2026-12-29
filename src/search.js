@@ -32,16 +32,17 @@ function distance (a, b, max) {
 
 /**
  * Build a search over `data`, one list of hymns per hymnal:
- * [number, title, "stanza\n\nstanza…", sameAs?], where `sameAs` is the
- * [hymnal, position] of the hymn's main entry when it appears in several hymnals.
+ * [number, title, "stanza\n\nstanza…", sameAs?, lang?], where `sameAs` is the
+ * [hymnal, position] of the hymn's main entry when it appears in several hymnals, and
+ * `lang` is there when the hymn was not received in Portuguese.
  */
 export function createSearch (data, { titles = true } = {}) {
   const docs = []
   const byPlace = new Map()
 
   data.forEach((hymns, h) => {
-    hymns.forEach(([n, title, text, sameAs], i) => {
-      const doc = { h, i, n, title, text, sameAs: sameAs || null }
+    hymns.forEach(([n, title, text, sameAs, lang], i) => {
+      const doc = { h, i, n, title, text, sameAs: sameAs || null, lang: lang || '' }
       docs.push(doc)
       byPlace.set(`${h}.${i}`, doc)
     })
@@ -143,6 +144,30 @@ export function createSearch (data, { titles = true } = {}) {
     return best / total
   }
 
+  /** Find hymns with exactly these words together, as when they are typed in quotes. */
+  function findPhrase (typed, hymnal) {
+    const phrase = typed.join(' ')
+    const counts = new Map()
+    const matches = []
+    docs.forEach(doc => {
+      const inText = doc.folded.includes(pad(phrase))
+      if (!inText && !doc.foldedTitle.includes(pad(phrase))) return
+      if (hymnal >= 0 && doc.h !== hymnal) return
+      counts.set(doc.h, (counts.get(doc.h) || 0) + 1)
+      if (hymnal < 0 && doc.sameAs) return
+      const at = inText ? doc.folded.split('|').findIndex(text => text.includes(pad(phrase))) : 0
+      matches.push({ h: doc.h, i: doc.i, n: doc.n, title: doc.title, text: doc.stanzas[at] || '', lang: doc.lang, exact: true, score: 0 })
+    })
+    return {
+      terms: typed.map(word => ({ typed: word, word, corrected: false, prefix: false, forms: [word], needles: [pad(word)], weight: 1, stop: false })),
+      phrase,
+      matches,
+      maybe: [],
+      byHymnal: [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0]),
+      corrected: ''
+    }
+  }
+
   /**
    * Find hymns. `hymnal` limits the search to one hymnal; otherwise a hymn that
    * appears in several hymnals is listed once.
@@ -151,6 +176,7 @@ export function createSearch (data, { titles = true } = {}) {
     const typed = fold(query).split(' ').filter(Boolean)
     const empty = { terms: [], phrase: '', matches: [], maybe: [], byHymnal: [], corrected: '' }
     if (!typed.length) return empty
+    if (/^\s*["“”].*["“”]\s*$/.test(query)) return findPhrase(typed, hymnal)
 
     const terms = typed.map(term)
     const total = terms.reduce((sum, t) => sum + t.weight, 0)
@@ -190,7 +216,7 @@ export function createSearch (data, { titles = true } = {}) {
       else if (title.includes(phrase)) score += 45
       if (terms.length === 1) score += Math.min(occurrences(doc.folded, terms[0]), 12)
 
-      const hit = { h: doc.h, i: doc.i, n: doc.n, title: doc.title, text: doc.stanzas[stanza] || '', exact, score }
+      const hit = { h: doc.h, i: doc.i, n: doc.n, title: doc.title, text: doc.stanzas[stanza] || '', lang: doc.lang, exact, score }
       if (full) matches.push(hit)
       else maybe.push(hit)
     })
@@ -247,6 +273,15 @@ export function findHymns (hymns, query, translated = false) {
     if (typed.every(match)) positions.push(i)
   })
   return positions
+}
+
+/** The people whose name matches every word typed, those with the most hymns first. */
+export function findPeople (people, query) {
+  const typed = fold(query).split(' ').filter(Boolean)
+  if (!typed.length || typed.join('').length < 3) return []
+  return people
+    .filter(p => p.n && typed.every(word => pad(fold(p.t)).includes(` ${word}`)))
+    .sort((a, b) => b.n - a.n)
 }
 
 /** Positions of the hymnals whose title or person matches every word typed. */

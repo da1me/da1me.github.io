@@ -2,14 +2,13 @@ import { h, fill, icon, download, fullscreenButton, rich, toast, typeset } from 
 import { t, num, getLang } from '../i18n.js'
 import { loadHymnal } from '../data.js'
 import { fold, words } from '../text.js'
-import { forms, isStopWord, themeOf } from '../lexicon.js'
-import { hymnalLink, hymnLink, searchLink, homeLink, inOrder } from '../links.js'
+import { forms, isStopWord, themeOf, themeOfEnglish, written } from '../lexicon.js'
+import { hymnalLink, hymnLink, searchLink, homeLink, compareLink, inOrder } from '../links.js'
+import { strip } from '../charts.js'
 import { hymnList } from './hymnList.js'
 import { toLvr } from '../lvr.js'
 import { wordCloud, cloudImage } from '../cloud.js'
-import { favouriteButton, shareButton, notes, missing } from './parts.js'
-
-const THEME_ORDER = ['names', 'nature', 'virtues', 'work']
+import { favouriteButton, shareButton, notes, missing, hymnTitle, personName, themeMeters, whose } from './parts.js'
 
 /** Every word of the hymnal: how often it is sung and in how many hymns. */
 function countWords (hymns) {
@@ -80,12 +79,13 @@ function cloudSection (key, hymnal, data) {
   const state = { mode: enough ? 'apart' : 'common', count: window.innerWidth < 768 ? 40 : 80, stop: false }
 
   const findIn = finder(data.hymns)
+  const theme = word => themeOf(word) || (hymnal.l === 'en' ? themeOfEnglish(word) : '')
   const items = () => {
     const list = state.mode === 'apart'
       ? data.apart.slice(0, state.count).map(([word, , weight]) => ({ word, weight, n: findIn(word) }))
       : mostPresent(counted, findIn, state).map(x => ({ ...x, weight: x.n }))
     return list.map(({ word, weight, n }) => ({
-      word, weight, theme: themeOf(word), href: searchLink(word, key), label: t('cloud.word', { word, n })
+      word: written(word), weight, theme: theme(word), href: searchLink(word, key), label: t('cloud.word', { word: written(word), n })
     }))
   }
 
@@ -114,7 +114,7 @@ function cloudSection (key, hymnal, data) {
     const color = name => css.getPropertyValue(name).trim()
     const blob = await cloudImage(items(), {
       title: hymnal.t,
-      subtitle: `${hymnal.p} · ${t(`cloud.${state.mode}`)}`,
+      subtitle: `${whose(hymnal)} · ${t(`cloud.${state.mode}`)}`,
       colors: {
         background: color('--bg'),
         ink: color('--ink'),
@@ -149,42 +149,64 @@ function cloudSection (key, hymnal, data) {
   return box
 }
 
-/** Which theme this hymnal sings about more than the others, in words and in bars. */
-function themeCard ({ index }, data) {
-  const average = index.average.themes
-  const lead = THEME_ORDER
-    .map(theme => ({ theme, ratio: data.themes[theme] / average[theme] }))
-    .sort((a, b) => b.ratio - a.ratio)[0]
-  const top = Math.max(...THEME_ORDER.flatMap(x => [data.themes[x], average[x]])) * 1.06
+/**
+ * Where along the hymnal its own words are sung. Hymnals tend to follow the order in which
+ * the hymns were received, so this shows what came early, late or all the way.
+ */
+function course (key, data) {
+  const order = inOrder(data)
+  const sung = order.map(i => new Set(fold(data.hymns[i].pt.concat(data.hymns[i].en || []).join(' ')).split(' ')))
+  const rows = data.apart.map(([word]) => {
+    const wanted = fold(word).split(' ').map(forms)
+    return { word, at: order.flatMap((_, at) => (wanted.every(list => list.some(form => sung[at].has(form))) ? [at] : [])) }
+  }).filter(x => x.at.length > 2).slice(0, 10)
+  if (order.length < 12 || rows.length < 3) return null
+  const name = at => {
+    const x = data.hymns[order[at]]
+    return [hymnTitle(x.t, x.n), t('course.at', x.n)]
+  }
+  return h('section', { class: 'band', id: 'percurso' }, h('div', { class: 'wrap' },
+    h('div', { class: 'head' }, h('div', null, h('h2', null, t('course.title')), h('p', null, t('course.note')))),
+    h('ul', { class: 'course', role: 'list' }, rows.map(({ word, at }) => h('li', null,
+      h('a', { href: searchLink(word, key), lang: 'pt-BR' }, written(word)),
+      strip({
+        at,
+        total: order.length,
+        name,
+        open: x => { window.location.hash = hymnLink(key, order[x]) },
+        label: t('course.label', { word, n: at.length, first: data.hymns[order[at[0]]].n, last: data.hymns[order[at[at.length - 1]]].n })
+      }),
+      h('span', { class: 'bar-n' }, num(at.length))))),
+    h('p', { class: 'course-ends', 'aria-hidden': 'true' }, h('span', null, t('course.first')), h('span', null, t('course.last')))
+  ))
+}
+
+/** Where a collection takes its hymns from. */
+function sourcesCard ({ index }, data) {
+  if (!data.from) return null
   return h('section', { class: 'card' },
-    h('h3', null, lead.ratio > 1.12 ? t(`themes.more.${lead.theme}`) : t('themes.same')),
-    h('ul', { class: 'meters', role: 'list' }, THEME_ORDER.map(theme => {
-      const value = t('themes.value', { here: num(data.themes[theme], 1), average: num(average[theme], 1) })
-      return h('li', { class: `t-${theme}`, title: value },
-        h('span', null, t(`theme.${theme}`)),
-        h('b', null, num(data.themes[theme], 1)),
-        h('span', { class: 'meter', role: 'img', 'aria-label': value },
-          h('i', { vars: { width: `${(100 * data.themes[theme]) / top}%` } }),
-          h('em', { vars: { left: `${(100 * average[theme]) / top}%` } })
-        )
-      )
-    })),
-    h('p', { class: 'small' }, t('themes.note'))
+    h('h3', null, t('from.title')),
+    h('ul', { class: 'near', role: 'list' }, data.from.map(([i, n]) => h('li', null,
+      h('a', { href: hymnalLink(index.hymnals[i].k), lang: 'pt-BR' }, h('b', null, typeset(index.hymnals[i].t)), h('span', null, whose(index.hymnals[i]))),
+      h('small', null, t('count.hymns', n)))))
   )
 }
 
-function nearCard ({ index }, data) {
+function nearCard ({ index }, key, data) {
   if (!data.near.length) return null
   return h('section', { class: 'card' },
     h('h3', null, t('near.title')),
     h('ul', { class: 'near', role: 'list' }, data.near.map(([i, shared]) => h('li', null,
-      h('a', { href: hymnalLink(index.hymnals[i].k), lang: 'pt-BR' }, h('b', null, typeset(index.hymnals[i].t)), h('span', null, index.hymnals[i].p)),
-      h('small', null, t('shared', shared.join(', ')))
+      h('a', { href: hymnalLink(index.hymnals[i].k), lang: 'pt-BR' }, h('b', null, typeset(index.hymnals[i].t)), h('span', null, whose(index.hymnals[i]))),
+      h('small', null, t('shared', shared.map(written).join(', ')), ' ',
+        h('a', { class: 'link', href: compareLink(key, index.hymnals[i].k) }, t('near.compare')))
     )))
   )
 }
 
 function numbersCard ({ index }, key, data) {
+  // Portuguese has more forms of each word, so the average says nothing of a hymnal in English.
+  const english = index.hymnals.find(x => x.k === key).l === 'en'
   const row = (label, value) => h('div', null, h('dt', null, label), h('dd', null, value))
   const hymn = ([i, n]) => [h('a', { href: hymnLink(key, i), lang: 'pt-BR' }, typeset(data.hymns[i].t)), ` (${t('count.words', n)})`]
   return h('section', { class: 'card' },
@@ -196,7 +218,7 @@ function numbersCard ({ index }, key, data) {
       row(t('numbers.longest'), hymn(data.longest)),
       row(t('numbers.shortest'), hymn(data.shortest))
     ),
-    data.variety > 0 && h('p', { class: 'small' }, t('numbers.varietyNote', num(index.average.variety)))
+    data.variety > 0 && !english && h('p', { class: 'small' }, t('numbers.varietyNote', num(index.average.variety)))
   )
 }
 
@@ -205,27 +227,33 @@ export async function hymnalView (app, { key }) {
   if (!hymnal) return missing()
   const data = await loadHymnal(key)
   const translated = data.hymns.filter(x => x.en && x.pt.length).length
+  const list = hymnList(key, data, lvrFile(hymnal, data))
 
   return {
     title: hymnal.t,
     banner: h('div', { class: 'wrap banner' },
       h('p', { class: 'crumbs' }, h('a', { href: homeLink('hinarios') }, icon('left', 18), t('nav.hymnals'))),
       h('h1', { lang: 'pt-BR', tabindex: '-1' }, typeset(hymnal.t)),
-      h('p', { class: 'banner-who' }, hymnal.p),
-      h('p', { class: 'banner-facts' }, t('count.hymns', hymnal.n), translated > 0 && `, ${translated === hymnal.n ? t('count.allTranslated') : t('count.translated', translated)}`),
+      h('p', { class: 'banner-who' }, hymnal.p ? personName(data.who, hymnal.p) : whose(hymnal)),
+      h('p', { class: 'banner-facts' },
+        h('button', { class: 'link', type: 'button', onclick: () => list.scrollIntoView() }, t('count.hymns', hymnal.n)), translated > 0 && `, ${translated === hymnal.n ? t('count.allTranslated') : t('count.translated', translated)}`),
       h('div', { class: 'row' },
         h('a', { class: 'btn btn-moon', href: hymnLink(key, inOrder(data)[0]) }, t('hymnal.start')),
         favouriteButton(app, key),
-        shareButton(`${hymnal.t} · ${hymnal.p}`),
+        shareButton(`${hymnal.t} · ${whose(hymnal)}`),
+        h('a', { class: 'btn', href: compareLink(key) }, t('person.compare')),
         data.source && h('a', { class: 'btn', href: data.source, rel: 'noopener' }, t('hymnal.source'), icon('out', 16))
       )
     ),
     node: h('div', null,
-      hymnList(key, data, lvrFile(hymnal, data)),
       h('section', { class: 'band band-soft', id: 'palavras' }, h('div', { class: 'wrap' },
         h('div', { class: 'head' }, h('h2', null, t('hymnal.words'))),
-        h('div', { class: 'split' }, cloudSection(key, hymnal, data), h('div', { class: 'stack' }, themeCard(app, data), nearCard(app, data)))
+        h('div', { class: 'split' }, cloudSection(key, hymnal, data), h('div', { class: 'stack' },
+          h('section', { class: 'card' }, themeMeters(app.index.average.themes, data.themes)),
+          nearCard(app, key, data), sourcesCard(app, data)))
       )),
+      course(key, data),
+      list,
       h('section', { class: 'band' }, h('div', { class: 'wrap pair' }, numbersCard(app, key, data), notes(app, key)))
     )
   }

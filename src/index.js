@@ -12,6 +12,11 @@ import { hymnView } from './views/hymn.js'
 import { searchView, exampleLinks, warmUp } from './views/search.js'
 import { topicView } from './views/topic.js'
 import { savedView } from './views/saved.js'
+import { studyView } from './views/study.js'
+import { wordView } from './views/word.js'
+import { peopleView, personView } from './views/person.js'
+import { compareView } from './views/compare.js'
+import { hideTip } from './charts.js'
 import { aboutView } from './views/about.js'
 import { failure, missing, refreshSaved } from './views/parts.js'
 
@@ -23,6 +28,11 @@ const views = {
   hymn: hymnView,
   search: searchView,
   topic: topicView,
+  study: studyView,
+  word: wordView,
+  people: peopleView,
+  person: personView,
+  compare: compareView,
   saved: savedView,
   about: aboutView,
   missing
@@ -67,6 +77,7 @@ function rememberPlace () {
 function attach (page) {
   if (page !== current) {
     if (current && current.detach) current.detach()
+    hideTip()
     current = page
     document.body.dataset.view = page.name
     fill(banner, page.banner)
@@ -84,7 +95,9 @@ function attach (page) {
 }
 
 /** Where the reader lands: the same spot when going back, else the top or a section. */
-function land (page, { section, isReturn }) {
+function land (page, { section, isReturn, chooser }) {
+  // Choosing another pair to compare leaves the reader at the same choice.
+  if (chooser && $(chooser)) return $(chooser).focus({ preventScroll: true })
   const target = section && $(section)
   const heading = target ? target.querySelector('h2') : document.querySelector('#banner h1, #view h1') || $('heroTitle')
   if (isReturn) window.scrollTo(0, places.get(currentId) || 0)
@@ -116,6 +129,7 @@ async function navigate ({ typing = false, isFirst = false, rebuild = false } = 
 
   const active = document.activeElement
   if (current && (main.contains(active) || banner.contains(active))) current.focused = active
+  const chooser = current && current.name === route.name && active && active.tagName === 'SELECT' && active.id
 
   let page = pages.get(id)
   const staying = !rebuild && current && current.name === route.name && (route.name === 'home' || route.name === 'search')
@@ -148,7 +162,7 @@ async function navigate ({ typing = false, isFirst = false, rebuild = false } = 
   document.title = current.title ? `${current.title} · ${siteName}` : `${siteName} · ${t('title')}`
   if (typing) return
   if (isFirst && !known && !route.section) return
-  land(current, { section: route.section, isReturn: Boolean(known) })
+  land(current, { section: route.section, isReturn: Boolean(known), chooser })
 }
 
 /* Search box: results appear while typing, and Back leaves the search as a whole. */

@@ -1,5 +1,5 @@
-// The account button and its dialog. Reading and searching never need an account,
-// so Firebase is loaded only when one is in play.
+// The account button and its dialog. An account only carries favourites and notes to other
+// devices, so Firebase is loaded only when one is in play.
 import { h, fill, icon, store, toast } from './dom.js'
 import { t, getLang } from './i18n.js'
 import { homeLink } from './links.js'

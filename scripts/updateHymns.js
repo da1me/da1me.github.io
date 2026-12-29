@@ -57,7 +57,7 @@ const site = read('hinos/td.json').hinarios.map(h => ({
   source: h.url || sources[hymnalKey(h)] || '',
   hymns: h.hinos.map(x => ({ n: x.index, t: x.title }))
 }))
-const { hymnals, absent, others } = readLivro(latest.file, site, previous.hymnals)
+const { hymnals, absent } = readLivro(latest.file, site, previous.hymnals)
 
 // One hymn per line, so a change is easy to read in git.
 const line = value => JSON.stringify(value)
@@ -68,6 +68,5 @@ fs.writeFileSync(TARGET, `{"version":${line(latest.version)},"hymnals":{\n${book
 const list = (title, items) => items.length && console.log(`\n${title}\n${items.map(x => `  ${x}`).join('\n')}`)
 console.log(`${Object.keys(hymnals).length} hymnals.`)
 list('Changed:', changes(previous.hymnals, hymnals))
-list('On the site but not in the file (they stay as they were; find out why):', absent)
-list('In the file but not on the site:', others)
+list('In the 2024 copy but not in the file (they stay as they were; find out why):', absent)
 console.log('\nLook at the changes with `git diff --stat hinos/livro.json`, then run `npm run build && npm test`.')

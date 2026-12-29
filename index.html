@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Entre Folhas · Hinos do Santo Daime</title>
+    <title>Entre Folhas · Estudo dos hinos do Santo Daime</title>
     <meta
       name="description"
-      content="Leia e busque quase 3 mil hinos do Santo Daime, com tradução para o inglês em muitos deles, e descubra o que cada hinário tem de próprio. Read and search Santo Daime hymns, many with an English translation."
+      content="Estudo dos hinos do Santo Daime por mineração de textos, estatística e exegese: mais de 4 mil hinos, as palavras que os aproximam e o que distingue cada hinário e cada pessoa. A study of the Santo Daime hymns through text mining, statistics and exegesis."
     />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#081429" />
@@ -38,10 +38,10 @@
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Entre Folhas" />
-    <meta property="og:title" content="Entre Folhas · Hinos do Santo Daime" />
+    <meta property="og:title" content="Entre Folhas · Estudo dos hinos do Santo Daime" />
     <meta
       property="og:description"
-      content="Quase 3 mil hinos, com busca por verso e tradução para o inglês em muitos deles."
+      content="Mais de 4 mil hinos estudados em conjunto: o que aproxima e o que distingue cada hinário, cada pessoa e cada palavra."
     />
     <meta property="og:url" content="https://da1me.github.io/" />
     <meta property="og:image" content="https://da1me.github.io/assets/entre-folhas.jpg" />
@@ -69,11 +69,14 @@
         </a>
 
         <nav class="nav" data-t-label="nav.label" aria-label="Seções">
-          <a href="#/hinarios" data-t="nav.hymnals">Hinários</a>
-          <a href="#/assuntos" data-t="nav.topics">Assuntos</a>
-          <a href="#/palavras" data-t="nav.words">Palavras</a>
-          <a href="#/constelacao" data-t="nav.sky">Constelação</a>
-          <a href="#/sobre" data-t="nav.about">Sobre</a>
+          <div class="nav-links">
+            <a href="#/constelacao" data-t="nav.sky">Constelação</a>
+            <a href="#/assuntos" data-t="nav.topics">Assuntos</a>
+            <a href="#/estudo" data-t="nav.study">Estudo</a>
+            <a href="#/pessoas" data-t="nav.people">Pessoas</a>
+            <a href="#/hinarios" data-t="nav.hymnals">Hinários</a>
+            <a href="#/sobre" data-t="nav.about">Sobre</a>
+          </div>
           <a class="nav-saved" id="savedLink" href="#/favoritos" data-t-label="saved.title" aria-label="Favoritos e notas">
             <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.85-4.2 4.1 1 5.8L12 16.9l-5.2 2.75 1-5.8-4.2-4.1 5.8-.85z"/></svg>
             <span data-t="nav.saved">Favoritos</span>
@@ -91,9 +94,10 @@
       </header>
 
       <div class="hero wrap" id="hero">
-        <h1 class="hero-title" id="heroTitle" data-t="title">Hinos do Santo Daime</h1>
+        <h1 class="hero-title" id="heroTitle" data-t="hero.title">Os hinos do Santo Daime, vistos de perto</h1>
+        <p class="hero-lead" data-t="hero.lead">Contamos e comparamos as palavras dos hinos para ver o que aproxima e o que distingue cada hinário e cada pessoa que os recebeu.</p>
         <!-- Written out so the page does not jump; kept up to date by src/index.js. -->
-        <p class="hero-sub" id="heroSub"><span>2.944 hinos</span><span>64 hinários</span><span>587 traduções em inglês</span></p>
+        <p class="hero-sub" id="heroSub"><span>4.211 hinos</span><span>126 hinários</span><span>230 pessoas</span></p>
         <form class="search" id="searchForm" role="search" action="./">
           <label class="sr" for="q" data-t="search.label">Buscar nos hinos</label>
           <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
@@ -105,15 +109,15 @@
             autocomplete="off"
             autocapitalize="none"
             spellcheck="false"
-            placeholder="Verso, palavra ou título"
+            placeholder="Palavra, verso ou pessoa"
           />
           <button type="submit" data-t="search.button">Buscar</button>
         </form>
         <p class="hero-try" id="heroTry">
           <span>Experimente</span>
-          <a class="chip" href="#/busca/beija-flor">beija-flor</a>
+          <a class="chip" href="#/busca/firmeza">firmeza</a>
           <a class="chip" href="#/busca/eu%20pisei%20na%20terra%20fria">eu pisei na terra fria</a>
-          <a class="chip" href="#/busca/cruzeiro%2029">cruzeiro 29</a>
+          <a class="chip" href="#/busca/Germano%20Guilherme">Germano Guilherme</a>
         </p>
       </div>
 
@@ -136,6 +140,7 @@
           <p data-t="foot.credit">Letras do Nossa Irmandade e de O Livro da Floresta. Os hinos pertencem a quem os recebeu.</p>
         </div>
         <p class="foot-links">
+          <a href="#/participe" data-t="invite.add">Enviar um hinário</a>
           <a href="#/sobre" data-t="foot.about">Sobre este site</a>
           <a href="https://nossairmandade.com/">Nossa Irmandade</a>
           <a href="https://github.com/da1me/da1me.github.io" data-t="foot.code">Código no GitHub</a>

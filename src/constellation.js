@@ -1,17 +1,19 @@
-// The map of hymnals: every star is a link, lines join those that sing alike.
-import { h, fill, icon, fullscreenButton, typeset } from './dom.js'
+// A sky of hymnals, people or words: every star is a link, lines join those that are close.
+import { h, fill, icon, fullscreenButton } from './dom.js'
 import { t, num } from './i18n.js'
-import { hymnalLink } from './links.js'
 
 const SVG = 'http://www.w3.org/2000/svg'
 const NAME = '500 13px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 const short = name => (name.length > 30 ? `${name.slice(0, 28).trim()}…` : name)
 
-export function constellation ({ index }) {
-  const { hymnals, map } = index
-  const largest = Math.max(...hymnals.map(x => x.n))
-  const radius = i => 2.5 + 5 * Math.sqrt(hymnals[i].n / largest)
-  const start = Math.max(hymnals.findIndex(x => x.k === 'o-cruzeiro-mestre-irineu'), 0)
+/**
+ * `stars` are { name, about, size, href, theme? }, in the order of `map.xy`. `map.ties` are
+ * [star, star, strength, rank, …what they share], and `share` turns that into a sentence.
+ * `kind` picks the texts, `start` the star chosen first. `alone(i)` says why one has no ties.
+ */
+export function constellation ({ stars: items, map, kind, start, share, alone }) {
+  const largest = Math.max(...items.map(x => x.size))
+  const radius = i => 2.5 + 5 * Math.sqrt(items[i].size / largest)
 
   let selected = start
   let perStar = 2
@@ -23,16 +25,16 @@ export function constellation ({ index }) {
 
   const ctx = document.createElement('canvas').getContext('2d')
   ctx.font = NAME
-  const nameWidth = hymnals.map(x => ctx.measureText(short(x.t)).width + 4)
+  const nameWidth = items.map(x => ctx.measureText(short(x.name)).width + 4)
 
   let hover
-  const stars = hymnals.map((x, i) => {
+  const stars = items.map((x, i) => {
     let touched = -1
     return h('a', {
-      class: 'star',
-      href: hymnalLink(x.k),
+      class: `star${x.theme ? ` t-${x.theme}` : ''}`,
+      href: x.href,
       tabindex: i === start ? '0' : '-1',
-      'aria-label': `${x.t}, ${x.p}`,
+      'aria-label': `${x.name}, ${x.about}`,
       vars: { '--r': `${radius(i).toFixed(1)}px` },
       // Wait a moment, so crossing the sky towards the panel does not change it.
       onpointerenter: e => { if (e.pointerType === 'mouse') hover = setTimeout(select, 120, i) },
@@ -46,16 +48,16 @@ export function constellation ({ index }) {
       },
       onfocus: () => select(i),
       onkeydown: e => step(e, i)
-    }, h('i'), h('span', { class: 'star-name' }, short(typeset(x.t))))
+    }, h('i'), h('span', { class: 'star-name' }, short(x.name)))
   })
 
-  const field = h('div', { class: 'sky-field', role: 'group', 'aria-label': t('sky.map') }, lines, stars)
+  const field = h('div', { class: 'sky-field', role: 'group', 'aria-label': t(`sky.map.${kind}`) }, lines, stars)
   const card = h('div', { class: 'sky-card', 'aria-live': 'polite' })
 
-  /** The hymnals tied to `i`, closest first, with the words they share. */
+  /** The stars tied to `i`, closest first, with what they share. */
   const nearest = i => map.ties
     .filter(([a, b]) => a === i || b === i)
-    .map(([a, b, strength, , words]) => ({ i: a === i ? b : a, strength, words }))
+    .map(([a, b, strength, , shared]) => ({ i: a === i ? b : a, strength, shared }))
     .sort((a, b) => b.strength - a.strength)
 
   function select (i) {
@@ -90,21 +92,22 @@ export function constellation ({ index }) {
   }
 
   function showCard () {
-    const x = hymnals[selected]
+    const x = items[selected]
     const near = nearest(selected).slice(0, 4)
+    finder.value = selected
     fill(card,
-      h('h3', null, typeset(x.t)),
-      h('p', { class: 'sky-who' }, `${x.p} · ${t('count.hymns', x.n)}`),
+      h('h3', null, x.name),
+      h('p', { class: 'sky-who' }, x.about),
       near.length
         ? [
-            h('p', { class: 'sky-label' }, t('sky.near')),
+            h('p', { class: 'sky-label' }, t(`sky.near.${kind}`)),
             h('ul', { class: 'sky-near' }, near.map(n => h('li', null,
-              h('a', { href: hymnalLink(hymnals[n.i].k) }, typeset(hymnals[n.i].t)),
-              h('span', null, t('shared', n.words.join(', ')))
+              h('a', { href: items[n.i].href }, items[n.i].name),
+              h('span', null, share(n.shared))
             )))
           ]
-        : h('p', { class: 'sky-label' }, t('sky.few')),
-      h('a', { class: 'btn btn-moon', href: hymnalLink(x.k) }, t('sky.open'), icon('right', 18))
+        : h('p', { class: 'sky-label' }, alone(selected)),
+      h('a', { class: 'btn btn-moon', href: x.href }, t(`sky.open.${kind}`), icon('right', 18))
     )
   }
 
@@ -129,10 +132,10 @@ export function constellation ({ index }) {
     placeNames(near)
   }
 
-  /** Show as many names as fit: the chosen star's first, then the largest hymnals'. */
+  /** Show as many names as fit: the chosen star's first, then those of the largest. */
   function placeNames (near) {
-    const order = hymnals.map((_, i) => i).sort((a, b) =>
-      (b === selected) - (a === selected) || near.has(b) - near.has(a) || hymnals[b].n - hymnals[a].n
+    const order = items.map((_, i) => i).sort((a, b) =>
+      (b === selected) - (a === selected) || near.has(b) - near.has(a) || items[b].size - items[a].size
     )
     const boxes = points.map(([x, y], i) => [x - radius(i) - 1, y - radius(i) - 1, x + radius(i) + 1, y + radius(i) + 1, i])
     const free = (box, own) => boxes.every(([l, u, r, d, i]) =>
@@ -188,11 +191,16 @@ export function constellation ({ index }) {
     }
   })
 
+  const finder = h('select', { 'aria-label': t(`sky.find.${kind}`), onchange: () => select(Number(finder.value)) },
+    items.map((x, i) => [x.name, i]).sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'))
+      .map(([name, i]) => h('option', { value: i }, name)))
+
   showCard()
   new window.ResizeObserver(draw).observe(field)
 
   const node = h('div', { class: 'sky-map' }, field, card)
   const tools = h('div', { class: 'sky-tools' },
+    finder,
     h('label', { for: 'ties' }, t('sky.links')), slider, amount, fullscreenButton(node)
   )
   node.append(tools)

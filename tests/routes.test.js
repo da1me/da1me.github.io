@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { parseRoute, wholeKey } from '../src/routes.js'
-import { homeLink, hymnalLink, hymnLink, searchLink, topicLink, hymnId, readId } from '../src/links.js'
+import {
+  compareLink, homeLink, hymnalLink, hymnLink, peopleLink, personLink, searchLink, studyLink, topicLink, wordLink, hymnId, readId
+} from '../src/links.js'
 
 test('every link leads back to what it names', () => {
   assert.deepEqual(parseRoute(homeLink()), { name: 'home' })
@@ -16,6 +18,18 @@ test('every link leads back to what it names', () => {
   assert.deepEqual(parseRoute(homeLink('assuntos')), { name: 'home', section: 'assuntos' })
   assert.deepEqual(parseRoute(topicLink('so-deus')), { name: 'topic', id: 'so-deus', key: '' })
   assert.deepEqual(parseRoute(topicLink('dor', 'o-cruzeiro')), { name: 'topic', id: 'dor', key: 'o-cruzeiro' })
+})
+
+test('the pages of the study', () => {
+  assert.deepEqual(parseRoute(wordLink('coração')), { name: 'word', word: 'coração' })
+  assert.deepEqual(parseRoute(personLink('mestre-irineu')), { name: 'person', id: 'mestre-irineu' })
+  assert.equal(parseRoute(peopleLink).name, 'people')
+  assert.equal(parseRoute(studyLink).name, 'study')
+  assert.equal(parseRoute(`${studyLink}/rimas`).section, 'rimas')
+  assert.deepEqual(parseRoute(compareLink('a', 'p.b')), { name: 'compare', a: 'a', b: 'p.b' })
+  assert.deepEqual(parseRoute(compareLink()), { name: 'compare', a: '', b: '' })
+  assert.equal(parseRoute('#/palavra').name, 'missing')
+  assert.equal(parseRoute('#/pessoa').name, 'missing')
 })
 
 test('other addresses', () => {

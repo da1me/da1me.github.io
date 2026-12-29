@@ -5,6 +5,12 @@ export const hymnalLink = key => `#/hinario/${key}`
 export const hymnLink = (key, i) => `#/hinario/${key}/${i + 1}`
 export const searchLink = (q, key) =>
   `#/busca${q ? `/${encodeURIComponent(q)}` : ''}${key ? `?em=${key}` : ''}`
+export const personLink = key => `#/pessoa/${key}`
+export const wordLink = word => `#/palavra/${encodeURIComponent(word)}`
+export const studyLink = '#/estudo'
+export const peopleLink = '#/pessoas'
+/** Each side is a hymnal by its key, or a person by "p." and theirs. */
+export const compareLink = (a = '', b = '') => `#/comparar${a && `/${a}`}${b && `/${b}`}`
 export const topicLink = (id, key) => `#/assunto/${id}${key ? `?em=${key}` : ''}`
 
 /**

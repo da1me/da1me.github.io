@@ -25,7 +25,7 @@ export function watch (f) {
 }
 
 const filesOf = index =>
-  ['search.json', 'search-en.json', ...index.hymnals.map(x => `${x.k}.json`)].map(fileAddress)
+  ['search.json', 'search-en.json', 'sky.json', 'people.json', 'study.json', 'words.json', ...index.hymnals.map(x => `${x.k}.json`)].map(fileAddress)
 
 /** Fetch into the store whatever is not there yet, a few files at a time. */
 async function keep (addresses, report = () => {}) {

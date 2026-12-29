@@ -8,6 +8,7 @@ import { wholeKey } from '../src/routes.js'
 import { fold, cleanText, hymnalKey } from '../src/text.js'
 import { inOrder } from '../src/links.js'
 import { groupLines } from '../src/bars.js'
+import { MEASURES } from '../src/stats.js'
 
 const built = fs.existsSync('hinos/site/index.json')
 const options = { skip: built ? false : 'run `npm run build` first' }
@@ -21,6 +22,7 @@ test('every hymnal has its page, with as many hymns as announced', options, () =
     assert.equal(pages[h].hymns.filter(hymn => !hymn.gone).length, x.n, x.k)
     assert.equal(inOrder(pages[h]).length, x.n, x.k)
     assert.match(pages[h].source, /^https:\/\/nossairmandade\.com\//, x.k)
+    pages[h].hymns.forEach(hymn => { if (hymn.mix) assert.equal(hymn.mix.length, hymn.pt.length, hymn.t) })
     pages[h].hymns.forEach(hymn => assert.ok(hymn.t || !hymn.pt.length, `${x.k} ${hymn.n} has no title`))
   })
 })
@@ -40,7 +42,7 @@ test('references between hymns lead to the hymn they name', options, () => {
 test('texts are clean, and translations are apart from the originals', options, () => {
   const all = pages.flatMap(page => page.hymns)
   const english = /\b(the|and|with|my|you)\b.*\b(the|and|of|is|to|my|you)\b/i
-  const mixed = all.flatMap(hymn => hymn.pt.filter(s => english.test(s)))
+  const mixed = all.filter(hymn => !hymn.mix).flatMap(hymn => hymn.pt.filter(s => english.test(s)))
   assert.deepEqual(mixed, [])
   all.forEach(hymn => [...hymn.pt, ...(hymn.en || [])].forEach(s => {
     assert.ok(s.trim(), hymn.t)
@@ -53,7 +55,8 @@ test('saved favourites and notes still find their hymns', options, () => {
   const { hinarios } = JSON.parse(fs.readFileSync('hinos/td.json', 'utf8'))
   const saved = new Map(hinarios.map(x => [hymnalKey(x), x.hinos]))
   const corrected = new Set(['Flor em Botão'])
-  index.hymnals.forEach((x, h) => saved.get(x.k).forEach((old, i) => {
+  assert.equal(index.hymnals.filter(x => saved.has(x.k)).length, 64)
+  index.hymnals.forEach((x, h) => (saved.get(x.k) || []).forEach((old, i) => {
     const now = pages[h].hymns[i]
     if (fold(old.title) && !corrected.has(now.t)) assert.equal(fold(now.t), fold(cleanText(old.title)), `${x.k} ${i + 1}`)
   }))
@@ -90,6 +93,61 @@ test('every topic has hymns, as many as announced', options, () => {
     assert.ok(index.topics[id] > 0, id)
     assert.equal(findTopic(docs, id).matches.length, index.topics[id], id)
   })
+})
+
+test('every person has as many hymns as announced, and links to people that exist', options, () => {
+  const { people, by } = read('people')
+  assert.equal(people.filter(p => p.n).length, index.totals.people)
+  assert.equal(new Set(people.map(p => p.k)).size, people.length)
+  const { docs } = createSearch(read('search'))
+  const count = new Map()
+  docs.filter(doc => !doc.sameAs && doc.stanzas.length).forEach(doc => {
+    const who = Array.isArray(by[doc.h]) ? by[doc.h][doc.i] : by[doc.h]
+    if (who >= 0) count.set(who, (count.get(who) || 0) + 1)
+  })
+  people.forEach((p, i) => {
+    assert.equal(count.get(i) || 0, p.n, p.t)
+    if (p.m) assert.equal(p.m.length, MEASURES.length, p.t);
+    (p.near || []).forEach(([other]) => assert.ok(people[other] && other !== i, p.t));
+    [...(p.given || []), ...(p.to || []), ...(p.o || [])].forEach(([h, at, n, title]) => {
+      assert.equal(pages[h].hymns[at].n, n, p.t)
+      assert.equal(pages[h].hymns[at].t, title, p.t)
+    })
+  })
+})
+
+test('every star has a place, and every line joins two of them', options, () => {
+  const sky = read('sky')
+  const { people } = read('people')
+  assert.equal(sky.hymnals.xy.length, index.hymnals.length)
+  assert.deepEqual(sky.people.nodes.filter(([k]) => !people.some(p => p.k === k)), [])
+  Object.entries(sky).forEach(([kind, { xy, ties, nodes = xy }]) => {
+    assert.equal(xy.length, nodes.length, kind)
+    xy.flat().forEach(v => assert.ok(Number.isFinite(v), kind))
+    ties.forEach(([a, b]) => assert.ok(xy[a] && xy[b] && a !== b, kind))
+  })
+})
+
+test('a shared verse is found in as many hymns as the study says', options, () => {
+  const search = createSearch(read('search'))
+  const { verses } = read('study')
+  verses.slice(0, 12).forEach(([text, hymns, people]) => {
+    assert.ok(people <= hymns, text)
+    // The search also finds the verse inside a longer one.
+    assert.ok(search.find(`"${text}"`).matches.length >= hymns, text)
+  })
+})
+
+test('the sentences about the whole corpus still hold', options, () => {
+  const { voices, coverage } = read('study')
+  const { findings } = index
+  // "study.voicesNote" says so in both languages.
+  assert.ok(voices.eu > voices.nos)
+  assert.ok(voices.vos > voices.tu && voices.tu > voices.voce)
+  assert.equal(findings.eu, voices.eu)
+  // "Cem palavras fazem 60%…": the title rounds the same number.
+  assert.equal(findings.hundred, Math.round(coverage.curve.find(([n]) => n === 100)[1]))
+  coverage.curve.slice(1).forEach(([n, share], i) => assert.ok(n > coverage.curve[i][0] && share >= coverage.curve[i][1]))
 })
 
 test('the title alone leads to every hymnal', options, () => {

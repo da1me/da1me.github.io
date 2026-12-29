@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createSearch, findHymnals, findHymns, highlight, numberQuery } from '../src/search.js'
+import { findPeople, createSearch, findHymnals, findHymns, highlight, numberQuery } from '../src/search.js'
 
 const search = createSearch([
   [
@@ -127,4 +127,16 @@ test('highlight marks the line, or else its telling words', () => {
   assert.deepEqual(marked('Nela eu senti calor', 'eu senti o calor'), ['senti', 'calor'])
   const text = 'O sol, a lua e a terra'
   assert.equal(highlight(text, search.find('lua')).map(([piece]) => piece).join(''), text)
+})
+
+test('between quotes, only the words together and in that order', () => {
+  const [loose, exact] = ['pisei terra', '"pisei na terra"'].map(q => search.find(q).matches.length)
+  assert.ok(exact > 0 && exact <= loose)
+  assert.equal(search.find('"terra na pisei"').matches.length, 0)
+})
+
+test('people are found by any part of their name', () => {
+  const people = [{ t: 'Padrinho Sebastião', n: 3 }, { t: 'Mestre Irineu', n: 2 }]
+  assert.deepEqual(findPeople(people, 'sebastiao').map(p => p.t), ['Padrinho Sebastião'])
+  assert.deepEqual(findPeople(people, 'ninguém'), [])
 })

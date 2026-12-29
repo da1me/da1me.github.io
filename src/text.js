@@ -15,6 +15,7 @@ export function cleanText (raw) {
     .replace(/&#64258;\s?/g, 'fl')
     .replace(/(\p{L}*f[il]) (?=\p{Ll})/gu, '$1')
     .replace(/&#65279;|[\ufeff\u200b\u00ad]/g, '')
+    .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(code))
     .replace(/\\a/g, 'á')
     .replace(/[\u2018\u2019\u00b4`]/g, "'")
     .replace(/\r\n?/g, '\n')

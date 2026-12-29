@@ -1,10 +1,13 @@
 // Puts the up-to-date text of a hymn in place of the 2024 copy's, and keeps the
 // translation, which only that copy has.
 import { tidyTitle, cleanText, words, fold } from '../src/text.js'
-import { splitLanguages } from './analysis.js'
+import { splitLanguages, isEnglish } from './analysis.js'
 
-/** What a hymn may have besides its number, title and texts. */
-export const DETAILS = ['bars', 'enBars', 'by', 'to', 'form', 'id', 'audio', 'enFirst', 'both']
+/**
+ * What a hymn may have besides its number, title and texts. `mix` has a letter for each
+ * stanza of a hymn sung in two languages, `lang` is there when it is not Portuguese.
+ */
+export const DETAILS = ['bars', 'enBars', 'by', 'to', 'form', 'id', 'audio', 'enFirst', 'mix', 'lang']
 
 const texts = stanzas => stanzas.map(s => s.text)
 const score = stanzas => stanzas.reduce((total, s) => total + s.score, 0)
@@ -92,13 +95,18 @@ export function freshen (old = { stanzas: [], pt: [], en: [] }, now) {
     put(found.lang, stanzas)
     hymn[found.lang === 'en' ? 'pt' : 'en'] = found.rest
   } else {
-    // A few hymns are sung in both languages, one after the other.
-    const parts = splitLanguages(stanzas)
     const lang = likeness(texts(stanzas), old.en) > likeness(texts(stanzas), old.pt) ? 'en' : 'pt'
     if (!old.stanzas.length || joins(texts(old.stanzas), texts(stanzas))) {
-      put('pt', parts.pt)
-      put('en', parts.en)
-      if (parts.pt.length && parts.en.length) hymn.both = true
+      const parts = splitLanguages(stanzas)
+      if (parts.pt.length && parts.en.length) {
+        // Sung in both languages: one text, in the order of the source, not a translation.
+        put('pt', stanzas)
+        const mix = stanzas.map(s => (s.score < 0 && isEnglish(s.text) ? 'e' : 'p')).join('')
+        if (mix.includes('e')) hymn.mix = mix
+      } else {
+        put('pt', parts.pt)
+        put('en', parts.en)
+      }
     } else {
       put(lang, stanzas)
       hymn[lang === 'en' ? 'pt' : 'en'] = old[lang === 'en' ? 'pt' : 'en']

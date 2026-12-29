@@ -1,7 +1,8 @@
 // Pieces shared by several pages.
 import { h, icon, share, toast, typeset, forgetsWeekly } from '../dom.js'
 import { t, num } from '../i18n.js'
-import { topicLink } from '../links.js'
+import { written } from '../lexicon.js'
+import { topicLink, personLink, wordLink } from '../links.js'
 
 /** The star that adds a hymn or hymnal to the favourites. */
 export function favouriteButton (app, id, changed) {
@@ -101,6 +102,45 @@ export function refreshSaved (root) {
 
 /** A few hymns have no title in the source, only their number. */
 export const hymnTitle = (title, n) => typeset(title) || t('hymn.untitled', n)
+
+/** Who a hymnal is by. Some gather hymns received by many. */
+export const whose = hymnal => hymnal.p || t('people.various')
+
+const THEME_ORDER = ['names', 'nature', 'virtues', 'work']
+
+/** Which theme these hymns sing about more, or less, than the others do, in words and in bars. */
+export function themeMeters (average, here, heading = 'h3') {
+  const ranked = THEME_ORDER
+    .map(theme => ({ theme, ratio: here[theme] / average[theme] }))
+    .sort((a, b) => b.ratio - a.ratio)
+  const [most, least] = [ranked[0], ranked[ranked.length - 1]]
+  const top = Math.max(...THEME_ORDER.flatMap(x => [here[x], average[x]])) * 1.06
+  return [
+    h(heading, null, most.ratio > 1.12
+      ? t(`themes.more.${most.theme}`)
+      : least.ratio < 0.8 ? t(`themes.less.${least.theme}`) : t('themes.same')),
+    h('ul', { class: 'meters', role: 'list' }, THEME_ORDER.map(theme => {
+      const value = t('themes.value', { here: num(here[theme], 1), average: num(average[theme], 1) })
+      return h('li', { class: `t-${theme}`, title: value },
+        h('span', null, t(`theme.${theme}`)),
+        h('b', null, num(here[theme], 1)),
+        h('span', { class: 'meter', role: 'img', 'aria-label': value },
+          h('i', { vars: { width: `${(100 * here[theme]) / top}%` } }),
+          h('em', { vars: { left: `${(100 * average[theme]) / top}%` } })
+        )
+      )
+    })),
+    h('p', { class: 'small' }, t('themes.note'))
+  ]
+}
+
+/** A person's name, leading to what is known of their hymns. */
+export const personName = (key, name) =>
+  key ? h('a', { href: personLink(key), lang: 'pt-BR' }, name) : h('span', { lang: 'pt-BR' }, name)
+
+/** A word to study, with a number beside it. */
+export const wordChip = (word, n, title) =>
+  h('a', { class: 'chip', href: wordLink(word), title }, h('span', { lang: 'pt-BR' }, written(word)), n !== undefined && h('small', null, n))
 
 /** A topic and how many hymns are on it. */
 export const topicChip = ({ index }, id) =>

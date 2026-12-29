@@ -1,7 +1,7 @@
 {
   "name": "Entre Folhas",
   "short_name": "Entre Folhas",
-  "description": "Hinos do Santo Daime para ler, buscar e explorar",
+  "description": "Estudo dos hinos do Santo Daime por mineração de textos, estatística e exegese",
   "lang": "pt-BR",
   "start_url": "../",
   "scope": "../",

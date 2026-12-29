@@ -1,7 +1,7 @@
 import { fold } from './text.js'
 
 // Reads the address after "#". Addresses are in Portuguese, like the hymns.
-const SECTIONS = ['hinarios', 'assuntos', 'palavras', 'constelacao']
+const SECTIONS = ['constelacao', 'assuntos', 'palavras', 'hinarios', 'participe']
 
 /**
  * The hymnal meant by an address: "o-cruzeiro" is enough for
@@ -10,7 +10,8 @@ const SECTIONS = ['hinarios', 'assuntos', 'palavras', 'constelacao']
  */
 export function wholeKey (hymnals, key) {
   if (hymnals.some(x => x.k === key)) return key
-  const meant = hymnals.filter(x => x.k.startsWith(`${key}-`) || fold(x.t).replace(/ /g, '-') === key)
+  const titled = hymnals.filter(x => fold(x.t).replace(/ /g, '-') === key)
+  const meant = titled.length ? titled : hymnals.filter(x => x.k.startsWith(`${key}-`))
   return meant.length === 1 ? meant[0].k : key
 }
 
@@ -30,8 +31,14 @@ export function parseRoute (hash) {
   if (rest.length) return { name: 'missing' }
   if (first === 'hinario' && key) return at ? { name: 'hymn', key, at } : { name: 'hymnal', key }
   if (first === 'assunto' && key && !at) return { name: 'topic', id: key, key: within }
+  if (first === 'palavra' && key && !at) return { name: 'word', word: key }
+  if (first === 'pessoa' && key && !at) return { name: 'person', id: key }
+  if (first === 'estudo' && key && !at) return { name: 'study', section: key }
+  if (first === 'comparar') return { name: 'compare', a: key || '', b: at || '' }
   if (key) return { name: 'missing' }
   if (SECTIONS.includes(first)) return { name: 'home', section: first }
+  if (first === 'estudo') return { name: 'study' }
+  if (first === 'pessoas') return { name: 'people' }
   if (first === 'favoritos') return { name: 'saved' }
   if (first === 'sobre') return { name: 'about' }
   return { name: 'missing' }

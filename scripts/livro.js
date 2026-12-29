@@ -1,6 +1,6 @@
 // Reads the file that the hymns come from, with the repetition bars. Pure functions, used
 // by updateHymns.js.
-import { fold } from '../src/text.js'
+import { fold, hymnalKey } from '../src/text.js'
 
 const number = url => (/hinario\/(\d+)/.exec(url) || [])[1]
 
@@ -40,7 +40,7 @@ function readSong (song, n, people, person) {
   const hymn = { id: song.nid || '', n, t: song.t || '' }
   const name = song.aid && people[song.aid] ? people[song.aid].t : ''
   const known = fold(person)
-  if (name && !known.includes(fold(name)) && !fold(name).includes(known)) hymn.by = name
+  if (name && !(known && (known.includes(fold(name)) || fold(name).includes(known)))) hymn.by = name
   if (song.of) hymn.to = tidyName(song.of)
   if (song.n) hymn.form = song.n.replace('waltz', 'valsa')
   if (song.audio === '1') hymn.audio = 1
@@ -75,13 +75,36 @@ export function placeHymns (before, now) {
 }
 
 /**
- * `site` is one entry per hymnal of this site: { key, person, source, hymns: [{ n, t }] }.
- * `previous` is what the last update kept. Hymnals that are not in the file stay as they were.
+ * The person a hymnal is under: whoever received more than half of its hymns, or '' for
+ * one that gathers hymns from many. A collection for a work, such as "Cura 1", takes most
+ * of its hymns from other hymnals, so there one person must have nearly all of them.
+ * Where the hymns name nobody, the file's own list may.
+ */
+function personOf (book, songs, people) {
+  const name = id => (people[id] ? people[id].t : '')
+  const received = new Map()
+  songs.map(x => name(x.aid)).filter(Boolean).forEach(x => received.set(x, (received.get(x) || 0) + 1))
+  const [most] = [...received].sort((a, b) => b[1] - a[1])
+  const elsewhere = songs.filter(x => (x.hids || []).length > 1).length
+  const enough = elsewhere > songs.length / 2 ? 0.9 : 0.5
+  if (most && most[1] > songs.length * enough) return most[0]
+  const named = [].concat(book.aid || []).map(name).filter(Boolean)
+  return named.length === 1 && received.size < 2 ? named[0] : ''
+}
+
+/**
+ * `site` has the hymnals of the 2024 copy: { key, person, source, hymns: [{ n, t }] }.
+ * `previous` is what the last update kept. The file may have others, which come in with
+ * the number (`id`) and person (`p`) they had the first time, so their key never changes.
+ *
+ * A hymnal of the 2024 copy that is not in the file stays as it was. One that came from
+ * the file and left it goes away, except for the numbers and titles that hold its places.
  */
 export function readLivro (file, site, previous = {}) {
   const byNumber = new Map(Object.values(file.h).map(h => [h.hnid, h]))
   const hymnals = {}
   const absent = []
+  const read = (book, person) => book.sids.map(x => readSong(file.s[x.sid], x['#'], file.a, person))
   site.forEach(({ key, person, source, hymns }) => {
     const book = byNumber.get(number(source))
     if (!book) {
@@ -89,12 +112,22 @@ export function readLivro (file, site, previous = {}) {
       if (previous[key]) hymnals[key] = previous[key]
       return
     }
-    const now = book.sids.map(x => readSong(file.s[x.sid], x['#'], file.a, person))
-    hymnals[key] = { t: book.t, ...placeHymns(previous[key] ? previous[key].hymns : hymns, now) }
+    byNumber.delete(book.hnid)
+    hymnals[key] = { t: book.t, ...placeHymns(previous[key] ? previous[key].hymns : hymns, read(book, person)) }
   })
-  const ours = new Set(site.map(x => number(x.source)))
-  const others = [...byNumber.values()].filter(h => !ours.has(h.hnid)).map(h => h.t)
-  return { hymnals, absent, others }
+  Object.entries(previous).filter(([, old]) => old.id).forEach(([key, old]) => {
+    const book = byNumber.get(old.id)
+    byNumber.delete(old.id)
+    hymnals[key] = { t: book ? book.t : old.t, p: old.p, id: old.id, ...placeHymns(old.hymns, book ? read(book, old.p) : []) }
+  })
+  const others = [...byNumber.values()].sort((a, b) => a.hnid - b.hnid)
+  others.forEach(book => {
+    const person = personOf(book, book.sids.map(x => file.s[x.sid]), file.a)
+    let key = hymnalKey({ title: book.t, person })
+    if (hymnals[key]) key += `-${book.hnid}`
+    hymnals[key] = { t: book.t, p: person, id: book.hnid, ...placeHymns([], read(book, person)) }
+  })
+  return { hymnals, absent }
 }
 
 /** What an update changed, for whoever runs it to read. */
@@ -103,7 +136,7 @@ export function changes (before, after) {
   const text = hymn => (hymn.w || []).map(([words]) => words).join('\n\n')
   Object.entries(after).forEach(([key, book]) => {
     const old = before[key]
-    if (!old) return lines.push(`${key}: first time`)
+    if (!old) return lines.push(`${key}: new, with ${book.hymns.length} hymns`)
     if (old.t !== book.t) lines.push(`${key}: now called "${book.t}"`)
     book.hymns.forEach((hymn, i) => {
       const was = old.hymns[i]

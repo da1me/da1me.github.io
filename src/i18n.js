@@ -19,12 +19,13 @@ const FORMS = {
 
 export const STRINGS = {
   pt: {
-    title: 'Hinos do Santo Daime',
+    title: 'Estudo dos hinos do Santo Daime',
     skip: 'Ir para o conteúdo',
     'nav.label': 'Seções',
     'nav.hymnals': 'Hinários',
     'nav.topics': 'Assuntos',
-    'nav.words': 'Palavras',
+    'nav.study': 'Estudo',
+    'nav.people': 'Pessoas',
     'nav.sky': 'Constelação',
     'nav.about': 'Sobre',
     'nav.saved': 'Favoritos',
@@ -35,13 +36,15 @@ export const STRINGS = {
     'theme.dark': 'Usar fundo escuro',
     'theme.light': 'Usar fundo claro',
 
-    'hero.sub': ({ hymns, hymnals, translated }) =>
-      [`${num(hymns)} hinos`, `${num(hymnals)} hinários`, `${num(translated)} traduções em inglês`],
+    'hero.title': 'Os hinos do Santo Daime, vistos de perto',
+    'hero.lead': 'Contamos e comparamos as palavras dos hinos para ver o que aproxima e o que distingue cada hinário e cada pessoa que os recebeu.',
+    'hero.sub': ({ hymns, hymnals, people }) =>
+      [`${num(hymns)} hinos`, `${num(hymnals)} hinários`, `${num(people)} pessoas`],
     'search.label': 'Buscar nos hinos',
-    'search.placeholder': 'Verso, palavra ou título',
+    'search.placeholder': 'Palavra, verso ou pessoa',
     'search.button': 'Buscar',
     'search.try': 'Experimente',
-    'search.examples': ['beija-flor', 'eu pisei na terra fria', 'cruzeiro 29'],
+    'search.examples': ['firmeza', 'eu pisei na terra fria', 'Germano Guilherme'],
 
     'daily.today': 'Hino do dia',
     'daily.random': 'Hino sorteado',
@@ -55,6 +58,7 @@ export const STRINGS = {
 
     'hymnals.title': n => plural(n, 'hinário', 'hinários'),
     'hymnals.sub': 'As três palavras em cada hinário mostram o que o distingue dos demais.',
+    'hymnals.english': 'em inglês',
     'hymnals.filter': 'Filtrar por título ou pessoa',
     'hymnals.all': n => `Mostrar todos os ${num(n)}`,
     'hymnals.none': 'Nenhum hinário com esse nome.',
@@ -75,6 +79,8 @@ export const STRINGS = {
     'offline.remove': 'Remover do aparelho',
 
     'count.hymns': n => plural(n, 'hino', 'hinos'),
+    'count.hymnals': n => plural(n, 'hinário', 'hinários'),
+    'count.people': n => plural(n, 'pessoa', 'pessoas'),
     'count.words': n => plural(n, 'palavra', 'palavras'),
     'count.translated': n => plural(n, 'com tradução', 'com tradução'),
     'count.allTranslated': 'todos com tradução',
@@ -113,23 +119,186 @@ export const STRINGS = {
 
     'words.title': p => `“Amor” aparece em ${p}% dos hinos`,
     'words.sub':
-      'As palavras mais presentes, por tema, e em quantos hinos cada uma aparece. Toque em uma para ler esses hinos.',
+      'As palavras mais presentes, por tema, e em quantos hinos cada uma aparece. Toque em uma para estudá-la.',
+    'words.share': ({ word, share }) => `“${word}” está em ${share}% dos hinos`,
     'theme.names': 'Nomes sagrados',
     'theme.nature': 'Natureza',
     'theme.virtues': 'Virtudes e dons',
     'theme.work': 'O caminho',
     'theme.other': 'Outras palavras',
 
-    'sky.title': 'Hinários que cantam parecido',
-    'sky.sub':
+    'sky.kinds': 'O que ver',
+    'sky.hymnals': 'Hinários',
+    'sky.people': 'Pessoas',
+    'sky.words': 'Palavras',
+    'sky.title.hymnals': 'Hinários que cantam parecido',
+    'sky.title.people': 'Pessoas que cantam parecido',
+    'sky.title.words': 'Palavras que andam juntas',
+    'sky.sub.hymnals':
       'Cada estrela é um hinário. As linhas ligam os que mais recorrem às mesmas palavras, comparados com a média de todos.',
+    'sky.sub.people':
+      'Cada estrela é alguém que recebeu hinos. As linhas ligam quem mais recorre às mesmas palavras, em qualquer hinário.',
+    'sky.sub.words':
+      'Cada estrela é uma das palavras mais cantadas. As linhas ligam as que aparecem na mesma estrofe bem mais do que o acaso explicaria.',
     'sky.links': 'Ligações por estrela',
-    'sky.near': 'Canta parecido com',
+    'sky.near.hymnals': 'Canta parecido com',
+    'sky.near.people': 'Canta parecido com',
+    'sky.near.words': 'Anda junto com',
     'sky.few': 'Tem poucos hinos para comparar com os outros.',
-    'sky.open': 'Abrir o hinário',
-    'sky.map': 'Mapa dos hinários. Use as setas para passar de uma estrela a outra.',
+    'sky.gathers': list => `Reúne hinos de outros hinários, como ${list}.`,
+    'sky.together': n => `juntas em ${plural(n, 'estrofe', 'estrofes')}`,
+    'sky.open.hymnals': 'Abrir o hinário',
+    'sky.open.people': 'Ver a pessoa',
+    'sky.open.words': 'Estudar a palavra',
+    'sky.map.hymnals': 'Mapa dos hinários. Use as setas para passar de uma estrela a outra.',
+    'sky.map.people': 'Mapa das pessoas. Use as setas para passar de uma estrela a outra.',
+    'sky.map.words': 'Mapa das palavras. Use as setas para passar de uma estrela a outra.',
+    'sky.find.hymnals': 'Encontrar um hinário no mapa',
+    'sky.find.people': 'Encontrar uma pessoa no mapa',
+    'sky.find.words': 'Encontrar uma palavra no mapa',
     shared: list => `Em comum: ${list}`,
     fullscreen: 'Tela cheia',
+
+    'find.title': 'O que o conjunto mostra',
+    'find.sub': 'Achados que só aparecem quando se olham todos os hinos ao mesmo tempo.',
+    'find.shared': 'dos hinos têm um verso que outra pessoa também canta',
+    'find.hundred': 'de tudo o que se canta são as mesmas cem palavras',
+    'find.rhyme': n => `é a rima mais cantada, em ${plural(n, 'hino', 'hinos')}`,
+    'find.voices': nos => `dos hinos falam em “eu”. Em “nós”, são ${nos}%`,
+    'find.all': 'Ver os estudos',
+    'find.compare': 'Comparar hinários e pessoas',
+
+    'invite.title': 'Há lugar aqui para o seu hinário',
+    'invite.body': [
+      'Você guarda um hinário, recebeu ou compôs hinos, ou publica os de alguém? **Envie-os para entrar neste estudo.** Cada hinário novo ajuda a ver melhor todos os outros.',
+      'Vale para hinários grandes ou pequenos, em qualquer idioma, com o consentimento de quem os recebeu ou cuida deles. Também corrigimos ou retiramos o que for seu, quando você pedir.'
+    ],
+    'invite.add': 'Enviar um hinário',
+    'invite.fix': 'Corrigir ou retirar',
+    'invite.note': 'Aceitamos texto, PDF ou foto. Se o hinário já está no Nossa Irmandade, basta dizer o nome. A mensagem é pública e pede uma conta gratuita no GitHub.',
+    'invite.letter.add': {
+      title: 'Incluir um hinário',
+      body: 'Nome do hinário:\nQuem recebeu os hinos:\nQual é a sua relação com o hinário (quem recebeu, guardião, família, editor):\n\nCole os hinos aqui, ou anexe um PDF ou fotos.\n'
+    },
+    'invite.letter.fix': {
+      title: 'Corrigir ou retirar um hinário',
+      body: 'Nome do hinário e número do hino:\nQual é a sua relação com o hinário:\nO que mudar:\n'
+    },
+
+    'chart.table': 'Ver em tabela',
+    'study.title': 'O que os hinos mostram',
+    'study.lead': ({ hymns, hymnals, people }) =>
+      `Estudos sobre ${num(hymns)} hinos de ${num(hymnals)} hinários, recebidos por ${num(people)} pessoas. Os gráficos levam aos hinos de onde saíram.`,
+    'study.verses': n => `${n}% dos hinos têm um verso que outra pessoa também canta`,
+    'study.versesNote':
+      'São versos inteiros, de quatro palavras ou mais, que passam de um hinário para outro. Estes são os cantados por mais pessoas. Toque em um para ver os hinos.',
+    'study.rhymes': pair => `A rima mais cantada é ${pair}`,
+    'study.rhymesNote': 'Palavras que rimam no fim dos versos de uma mesma estrofe, e em quantos hinos cada par aparece.',
+    'study.voices': n => `Em ${n}% dos hinos, quem canta diz “eu”`,
+    'study.voicesNote':
+      'Quem recebe fala por si mais do que pelo grupo. E, ao se dirigir a alguém, os hinos preferem “vós” a “tu” e “você”. Um mesmo hino pode ter várias vozes.',
+    'voice.eu': 'eu',
+    'voice.nos': 'nós',
+    'voice.vos': 'vós',
+    'voice.tu': 'tu',
+    'voice.voce': 'você',
+    'voice.euWords': 'eu, me, mim, meu, comigo',
+    'voice.nosWords': 'nós, nosso, conosco, vamos',
+    'voice.vosWords': 'vós, vos, vosso, convosco',
+    'voice.tuWords': 'tu, te, ti, teu, contigo',
+    'voice.voceWords': 'você, vocês',
+    'study.words': n => `Cem palavras fazem ${n}% do que se canta`,
+    'study.wordsNote': ({ distinct, once, most }) =>
+      `Os hinos em português têm ${distinct} palavras diferentes, e ${once} delas aparecem uma única vez. Quem conhece as 300 mais comuns já reconhece ${most}% do que canta.`,
+    'study.wordsLabel': 'Quanto do que se canta é coberto pelas palavras mais comuns',
+    'study.wordsAt': n => `com as ${num(n)} palavras mais comuns`,
+    'study.wordsAxis': 'Na horizontal, quantas palavras, da mais comum para a mais rara. Na vertical, quanto do que se canta elas cobrem.',
+    'study.wordsColumn': 'Palavras mais comuns',
+    'study.shareColumn': 'Parte do que se canta',
+    'study.map': 'Onde cada um se situa',
+    'study.mapNote': 'Escolha duas medidas para ver quem se parece e quem se distingue. Quem fica longe dos outros é o mais diferente.',
+    'study.map.hymnals': 'Hinários em duas medidas. Use as setas para passar de um ponto a outro.',
+    'study.map.people': 'Pessoas em duas medidas. Use as setas para passar de um ponto a outro.',
+    'study.places.hymnals': 'Cada ponto é um hinário com 500 palavras ou mais em português. As medidas de temas são palavras em cada 100, sem contar as de ligação.',
+    'study.places.people': 'Cada ponto é uma pessoa que recebeu dez hinos ou mais. As medidas de temas são palavras em cada 100, sem contar as de ligação.',
+    'study.x': 'Horizontal',
+    'study.y': 'Vertical',
+    'study.method': '[Como os números são feitos](#/sobre)',
+    'measure.hymns': 'Hinos',
+    'measure.length': 'Palavras por hino',
+    'measure.variety': 'Variedade de palavras',
+    'measure.names': 'Nomes sagrados',
+    'measure.nature': 'Natureza',
+    'measure.virtues': 'Virtudes e dons',
+    'measure.work': 'O caminho',
+    'measure.eu': 'Hinos com “eu”',
+    'measure.nos': 'Hinos com “nós”',
+    'measure.vos': 'Hinos com “vós”',
+    'measure.shared': 'Hinos com verso de outros',
+
+    'word.none': 'Esta palavra não aparece nos hinos assim escrita. A busca pode achar a mais próxima.',
+    'word.facts': ({ hymns, share, hymnals, people }) =>
+      `Em ${plural(hymns, 'hino', 'hinos')} (${num(share)}%), ${plural(hymnals, 'hinário', 'hinários')} e ${plural(people, 'pessoa', 'pessoas')}`,
+    'word.read': 'Ler estes hinos',
+    'word.people': 'Quem mais a canta',
+    'word.peopleNote': n => `Parte dos hinos de cada pessoa, entre quem recebeu ${num(n)} ou mais.`,
+    'word.outOf': ({ n, of }) => `${num(n)} de ${num(of)} hinos`,
+    'word.near': 'Anda junto com',
+    'word.nearNote': 'Quantas vezes mais do que o acaso explicaria as duas aparecem na mesma estrofe.',
+    'word.rhymes': 'Rima com',
+    'word.rhymesNote': 'Em quantos hinos cada rima aparece.',
+    'word.english': 'Nas traduções para o inglês',
+    'word.englishNote': 'Como os tradutores a escreveram, calculado verso a verso.',
+    'word.verses': n => `Em ${plural(n, 'verso', 'versos')}`,
+    'word.versesNote': 'Alinhados pela palavra, para ver o que vem antes e o que vem depois. Cada verso leva ao seu hino.',
+    'word.order': 'Ordenar',
+    'word.order.after': 'pelo que vem depois',
+    'word.order.before': 'pelo que vem antes',
+    'word.order.hymnal': 'por hinário',
+
+    'people.various': 'De várias pessoas',
+    'people.title': 'Quem recebeu os hinos',
+    'people.lead': 'Os hinos de cada pessoa, reunidos de todos os hinários, e o que os distingue.',
+    'people.filter': 'Filtrar por nome',
+    'people.order': 'Ordenar pessoas',
+    'people.order.hymns': 'Mais hinos',
+    'people.order.alpha': 'Nome de A a Z',
+    'person.received': n => plural(n, 'hino recebido', 'hinos recebidos'),
+    'person.compare': 'Comparar',
+    'person.words': 'Palavras que distinguem estes hinos',
+    'person.wordsNote': 'Aparecem aqui bem mais do que nos hinos dos outros. O número diz em quantos hinos.',
+    'person.elsewhere': 'Hinos em hinários de outros',
+    'person.elsewhereNote': 'Não estão em nenhum dos hinários acima.',
+    'person.numbersNote': n => `Ao lado, o valor do meio entre as ${num(n)} pessoas com dez hinos ou mais.`,
+    'person.middle': value => `(meio: ${value})`,
+    'person.given': 'Ofertou hinos a',
+    'person.givenTo': name => `a ${name}`,
+    'person.to': 'Recebeu hinos de presente',
+    'person.toBy': name => `de ${name}`,
+    'person.language': 'As palavras estão em português, como nos hinos.',
+    'near.compare': 'comparar',
+    'from.title': 'Reúne hinos de',
+
+    'compare.title': 'Lado a lado',
+    'compare.first': 'Primeiro',
+    'compare.second': 'Segundo',
+    'compare.words': 'As palavras que os separam',
+    'compare.wordsNote': 'Em que parte dos hinos de cada lado a palavra aparece. Vêm primeiro as diferenças mais difíceis de explicar pelo acaso.',
+    'compare.more': name => `Mais em ${name}`,
+    'compare.against': share => `contra ${share} do outro lado`,
+    'compare.alike': 'Nenhuma palavra se destaca deste lado.',
+    'compare.measures': 'As medidas',
+    'compare.measuresNote': 'Só os hinos em português. Os temas são palavras em cada 100, sem contar as de ligação.',
+    'compare.hymns': 'Onde mais se aproximam',
+    'compare.hymnsNote': 'Pares de hinos, um de cada lado, que têm em comum as palavras menos usadas no conjunto.',
+
+    'course.title': 'O percurso do hinário',
+    'course.note':
+      'Cada traço é um hino em que a palavra aparece, do primeiro ao último. Como os hinários costumam seguir a ordem em que os hinos chegaram, dá para ver o que veio cedo, o que veio tarde e o que nunca saiu.',
+    'course.at': n => `hino ${n}`,
+    'course.label': ({ word, n, first, last }) => `“${word}” em ${plural(n, 'hino', 'hinos')}, do ${first} ao ${last}`,
+    'course.first': 'primeiro hino',
+    'course.last': 'último hino',
 
     'hymnal.start': 'Ler desde o início',
     'hymnal.source': 'Ver no Nossa Irmandade',
@@ -159,6 +328,10 @@ export const STRINGS = {
     'themes.more.nature': 'Mais natureza que a média',
     'themes.more.virtues': 'Mais virtudes e dons que a média',
     'themes.more.work': 'Fala mais do caminho que a média',
+    'themes.less.names': 'Menos nomes sagrados que a média',
+    'themes.less.nature': 'Menos natureza que a média',
+    'themes.less.virtues': 'Menos virtudes e dons que a média',
+    'themes.less.work': 'Fala menos do caminho que a média',
     'themes.same': 'Temas perto da média',
     'themes.note':
       'Quantas palavras de cada tema há em cada 100, sem contar as de ligação. O traço marca a média de todos os hinários.',
@@ -173,6 +346,13 @@ export const STRINGS = {
     'numbers.longest': 'Hino mais longo',
     'numbers.shortest': 'Hino mais curto',
 
+    'hymn.studyTitle': 'Este hino entre os outros',
+    'hymn.studyNote': 'Os versos que ele tem em comum com outros hinos, suas palavras mais próprias, suas rimas e seus assuntos.',
+    'hymn.study': 'Estudar este hino',
+    'hymn.verses': n => (n ? `${plural(n, 'verso', 'versos')} que outros também cantam` : 'Nenhum verso inteiro em comum com outras pessoas'),
+    'hymn.more': n => `e mais ${num(n)}`,
+    'hymn.words': 'Palavras mais próprias, e em quantos hinos estão',
+    'hymn.rhymes': 'Rimas',
     'hymn.untitled': n => `Hino ${n}`,
     'hymn.missing': 'A letra deste hino não está disponível aqui.',
     'hymn.gone': 'Este hino não faz mais parte deste hinário no Nossa Irmandade.',
@@ -181,7 +361,8 @@ export const STRINGS = {
     'hymn.barsNote': 'Os traços marcam os versos que se repetem.',
     'hymn.form': form => form.replace(/ - /g, ' · ').replace(/(\d)x/g, '$1×'),
     'hymn.to': to => `ofertado ${/^(aos|à) /.test(to) ? to : `a ${to}`}`,
-    'hymn.englishOnly': 'Só há a versão em inglês deste hino.',
+    'hymn.englishOnly': 'Este hino foi recebido em inglês.',
+    'hymn.received.en': 'recebido em inglês',
     'hymn.noEnglish': 'Este hino ainda não tem tradução aqui.',
     'hymn.machine': 'Tradução automática do Google',
     'hymn.pt': 'Português',
@@ -234,6 +415,8 @@ export const STRINGS = {
     'results.tip': 'Tente menos palavras ou outra grafia.',
     'results.corrected': q => `Buscando por “${q}”, a palavra mais próxima que aparece nos hinos.`,
     'results.meaning': ({ word, gloss }) => `“${word}”: ${gloss}`,
+    'results.study': word => `Estudar a palavra “${word}”`,
+    'results.people': 'Pessoas:',
     'results.topic': 'Hinos sobre este assunto:',
     'results.maybe': 'Talvez seja um destes',
     'results.more': 'Mostrar mais',
@@ -243,14 +426,14 @@ export const STRINGS = {
     'results.hymnals': 'Hinários',
     'results.number': 'Pelo número',
     'results.english': 'Na tradução em inglês',
-    'results.start': 'Escreva um verso, uma palavra ou um título. Para achar um hino pelo número, escreva “cruzeiro 29”.',
+    'results.start': 'Escreva uma palavra, um verso, um título ou um nome. Para achar um hino pelo número, escreva “cruzeiro 29”. Entre aspas, a busca é pelo trecho exato.',
 
     'account.signIn': 'Entrar',
     'account.signOut': 'Sair',
     'account.create': 'Criar conta',
     'account.menu': name => `Conta de ${name}`,
     'account.intro':
-      'A conta guarda seus favoritos e notas em todos os seus aparelhos. Para ler e buscar, não é preciso ter uma.',
+      'A conta guarda seus favoritos e notas em todos os seus aparelhos. O resto do site funciona sem ela.',
     'account.google': 'Continuar com o Google',
     'account.or': 'ou com e-mail',
     'account.email': 'E-mail',
@@ -290,28 +473,43 @@ export const STRINGS = {
     'foot.code': 'Código no GitHub',
 
     'about.title': 'Sobre este site',
-    'about.body': ({ hymns, hymnals, people }) => [
+    'about.body': ({ hymns, hymnals, people, english }) => [
       ['', [
         '**Entre Folhas** é um projeto do coletivo Æterni Anima. O nome lembra as folhas da floresta e as páginas de um hinário.',
-        `Aqui você encontra ${num(hymns)} hinos do Santo Daime em ${num(hymnals)} hinários de ${num(people)} pessoas. Busque um hino por um verso que ficou na memória ou descubra quais palavras aproximam um hinário de outro.`
+        `Aqui estudamos os hinos do Santo Daime com mineração de textos, estatística e exegese. São ${num(hymns)} hinos de ${num(hymnals)} hinários, recebidos por ${num(people)} pessoas.`,
+        'Os números não dizem o que um hino significa. Eles mostram onde olhar: uma palavra que sempre volta, um verso que passou de um hinário a outro, um nome que só aparece ali.'
+      ]],
+      ['Por onde começar', [
+        '[A constelação](#/constelacao) aproxima hinários, pessoas ou palavras que têm algo em comum.',
+        '**Uma palavra.** Busque [firmeza](#/palavra/firmeza), por exemplo, para ver quem mais a canta, com o que ela rima, como foi traduzida e todos os versos em que está.',
+        '[Uma pessoa](#/pessoas). Os hinos que recebeu em todos os hinários, o que os distingue e a quem foram ofertados.',
+        '[Lado a lado](#/comparar). Dois hinários ou duas pessoas, e as palavras que os separam.',
+        '**Um hino.** No fim da página de cada um, “Estudar este hino” mostra os versos que outros também cantam.'
+      ]],
+      ['Traga o seu hinário', [
+        'Convidamos guardiões de hinários, quem recebeu ou compôs hinos e quem os publica a [enviar novos hinários](#/participe). Também corrigimos ou retiramos o que for seu, quando você pedir.',
+        'Os hinos pertencem a quem os recebeu e às suas irmandades.'
       ]],
       ['De onde vêm as letras', [
         'As letras vêm do [Nossa Irmandade](https://nossairmandade.com/) e de [O Livro da Floresta](https://www.livrodafloresta.com/). As traduções são de uma cópia do Nossa Irmandade feita em 2024.',
-        'Cada página leva ao Nossa Irmandade, que tem gravações de muitos hinos.',
-        'Os hinos pertencem a quem os recebeu e às suas irmandades. Você cuida de um hinário e quer corrigi-lo ou retirá-lo daqui? [Fale conosco](https://github.com/da1me/da1me.github.io/issues).'
+        'Cada página leva ao Nossa Irmandade, que tem gravações de muitos hinos.'
       ]],
       ['Como ler', [
         'Os traços ao lado dos versos marcam o que se repete, como nos hinários impressos. Um traço dentro de outro é uma repetição dentro da repetição.'
       ]],
       ['Como os números são feitos', [
         '**Contagem.** Quando um hino está em mais de um hinário, ele conta uma vez só no total. As traduções não entram na contagem de palavras.',
-        '**O que distingue um hinário.** Comparamos em quantos hinos cada palavra aparece ali e nos demais. Ficam em destaque as que passam bem do esperado.',
-        '**Hinários parecidos.** Dois hinários ficam próximos quando recorrem mais, e menos, às mesmas palavras. Hinos que estão nos dois não contam, para que a semelhança venha do modo de cantar.',
+        `**Idiomas.** ${num(english)} hinos foram recebidos em inglês. Rimas, vozes e variedade são medidas só nos hinos em português. Para comparar hinários de idiomas diferentes, as palavras em inglês são levadas ao português pelo dicionário descrito abaixo.`,
+        '**O que distingue um hinário ou uma pessoa.** Comparamos em quantos hinos cada palavra aparece ali e nos demais. Ficam em destaque as que passam bem do esperado, com um cuidado para que palavras raras não ganhem por acaso (log-odds com informação prévia).',
+        '**Quem canta parecido.** Ficam próximos os que recorrem mais, e menos, às mesmas palavras. Hinos que estão em dois hinários não contam, para que a semelhança venha do modo de cantar.',
+        '**Versos em comum.** Só contam versos inteiros, iguais palavra por palavra, com quatro palavras ou mais. Isso não diz quem cantou primeiro: o site não tem as datas dos hinos.',
+        '**Rimas.** Duas palavras rimam quando soam iguais da vogal mais forte em diante. A conta é feita pela escrita, e erra às vezes.',
+        '**Traduções.** Um cálculo estatístico (modelo 1 da IBM) aprende, nos hinos traduzidos, qual palavra em inglês costuma corresponder a cada palavra em português. Ninguém escreveu esse dicionário à mão.',
         '**Temas.** São listas de palavras escolhidas à mão. Elas [estão no código](https://github.com/da1me/da1me.github.io/blob/main/src/lexicon.js) e podem ser corrigidas.',
         '**Assuntos e nomes.** Cada um é uma lista de expressões, como “falar do meu irmão” para conflito. O site mostra a estrofe em que elas aparecem mais.'
       ]],
       ['Achou um erro?', [
-        'Pode ser uma letra, uma tradução ou um número. [Conte para nós no GitHub](https://github.com/da1me/da1me.github.io/issues).'
+        'Pode ser uma letra, uma tradução, um nome ou um número. [Conte para nós no GitHub](https://github.com/da1me/da1me.github.io/issues).'
       ]],
       ['Seus dados', [
         'O site não usa cookies de rastreamento nem anúncios. Favoritos e notas ficam no seu navegador. No Safari e no iPhone, eles são apagados se você passar uma semana sem abrir o site.',
@@ -321,19 +519,20 @@ export const STRINGS = {
         'Os hinários que você já abriu continuam abrindo sem conexão. Para levar todos, use o botão [no fim da lista de hinários](#/hinarios).'
       ]],
       ['Para pesquisa', [
-        'Em cada hinário há uma tabela com todas as palavras. O conjunto completo está em [um arquivo JSON de 2,5 MB](https://da1me.github.io/hinos/td.json), e o código que faz as contas está [no GitHub](https://github.com/da1me/da1me.github.io).',
+        'Em cada hinário há uma tabela com todas as palavras. O conjunto completo está em [um arquivo JSON de 3,5 MB](https://da1me.github.io/hinos/td.json), e o código que faz as contas está [no GitHub](https://github.com/da1me/da1me.github.io).',
         'Cada hinário também pode ser baixado em .lvr, o [formato aberto](https://github.com/livrodafloresta/lvr) de O Livro da Floresta.'
       ]]
     ]
   },
 
   en: {
-    title: 'Santo Daime hymns',
+    title: 'A study of the Santo Daime hymns',
     skip: 'Skip to content',
     'nav.label': 'Sections',
     'nav.hymnals': 'Hymnals',
     'nav.topics': 'Topics',
-    'nav.words': 'Words',
+    'nav.study': 'Study',
+    'nav.people': 'People',
     'nav.sky': 'Constellation',
     'nav.about': 'About',
     'nav.saved': 'Favourites',
@@ -344,13 +543,15 @@ export const STRINGS = {
     'theme.dark': 'Use a dark background',
     'theme.light': 'Use a light background',
 
-    'hero.sub': ({ hymns, hymnals, translated }) =>
-      [`${num(hymns)} hymns`, `${num(hymnals)} hymnals`, `${num(translated)} English translations`],
+    'hero.title': 'The Santo Daime hymns, up close',
+    'hero.lead': 'We count and compare the words of the hymns to see what brings together, and what sets apart, each hymnal and each person who received them.',
+    'hero.sub': ({ hymns, hymnals, people }) =>
+      [`${num(hymns)} hymns`, `${num(hymnals)} hymnals`, `${num(people)} people`],
     'search.label': 'Search the hymns',
-    'search.placeholder': 'A line, a word or a title',
+    'search.placeholder': 'A word, a line or a person',
     'search.button': 'Search',
     'search.try': 'Try',
-    'search.examples': ['hummingbird', 'force of the forest', 'cruzeiro 29'],
+    'search.examples': ['hummingbird', 'force of the forest', 'Germano Guilherme'],
 
     'daily.today': 'Hymn of the day',
     'daily.random': 'A hymn at random',
@@ -364,6 +565,7 @@ export const STRINGS = {
 
     'hymnals.title': n => plural(n, 'hymnal', 'hymnals'),
     'hymnals.sub': 'The three words under each title show what sets that hymnal apart.',
+    'hymnals.english': 'in English',
     'hymnals.filter': 'Filter by title or person',
     'hymnals.all': n => `Show all ${num(n)}`,
     'hymnals.none': 'No hymnal by that name.',
@@ -384,6 +586,8 @@ export const STRINGS = {
     'offline.remove': 'Remove from this device',
 
     'count.hymns': n => plural(n, 'hymn', 'hymns'),
+    'count.hymnals': n => plural(n, 'hymnal', 'hymnals'),
+    'count.people': n => plural(n, 'person', 'people'),
     'count.words': n => plural(n, 'word', 'words'),
     'count.translated': n => plural(n, 'translated', 'translated'),
     'count.allTranslated': 'all translated',
@@ -422,23 +626,186 @@ export const STRINGS = {
 
     'words.title': p => `“Amor”, love, appears in ${p}% of the hymns`,
     'words.sub':
-      'The most common words by theme, and how many hymns each appears in. Tap one to read those hymns.',
+      'The most common words by theme, and how many hymns each appears in. Tap one to study it.',
+    'words.share': ({ word, share }) => `“${word}” is in ${share}% of the hymns`,
     'theme.names': 'Sacred names',
     'theme.nature': 'Nature',
     'theme.virtues': 'Virtues and gifts',
     'theme.work': 'The path',
     'theme.other': 'Other words',
 
-    'sky.title': 'Hymnals that sing alike',
-    'sky.sub':
+    'sky.kinds': 'What to see',
+    'sky.hymnals': 'Hymnals',
+    'sky.people': 'People',
+    'sky.words': 'Words',
+    'sky.title.hymnals': 'Hymnals that sing alike',
+    'sky.title.people': 'People who sing alike',
+    'sky.title.words': 'Words that go together',
+    'sky.sub.hymnals':
       'Each star is a hymnal. Lines join those that lean most on the same words, compared with the average of all.',
+    'sky.sub.people':
+      'Each star is someone who received hymns. Lines join those who lean most on the same words, in any hymnal.',
+    'sky.sub.words':
+      'Each star is one of the words sung most. Lines join those that share a stanza far more often than chance would explain.',
     'sky.links': 'Links per star',
-    'sky.near': 'Sings most like',
+    'sky.near.hymnals': 'Sings most like',
+    'sky.near.people': 'Sings most like',
+    'sky.near.words': 'Goes together with',
     'sky.few': 'Has too few hymns to compare with the others.',
-    'sky.open': 'Open the hymnal',
-    'sky.map': 'Map of the hymnals. Use the arrow keys to move from star to star.',
+    'sky.gathers': list => `Gathers hymns from other hymnals, such as ${list}.`,
+    'sky.together': n => `together in ${plural(n, 'stanza', 'stanzas')}`,
+    'sky.open.hymnals': 'Open the hymnal',
+    'sky.open.people': 'See this person',
+    'sky.open.words': 'Study the word',
+    'sky.map.hymnals': 'Map of the hymnals. Use the arrow keys to move from star to star.',
+    'sky.map.people': 'Map of the people. Use the arrow keys to move from star to star.',
+    'sky.map.words': 'Map of the words. Use the arrow keys to move from star to star.',
+    'sky.find.hymnals': 'Find a hymnal on the map',
+    'sky.find.people': 'Find a person on the map',
+    'sky.find.words': 'Find a word on the map',
     shared: list => `In common: ${list}`,
     fullscreen: 'Full screen',
+
+    'find.title': 'What the whole collection shows',
+    'find.sub': 'Findings that only appear when all the hymns are looked at together.',
+    'find.shared': 'of the hymns have a line that someone else also sings',
+    'find.hundred': 'of all that is sung is the same hundred words',
+    'find.rhyme': n => `is the rhyme sung most, in ${plural(n, 'hymn', 'hymns')}`,
+    'find.voices': nos => `of the hymns speak as “I”. As “we”, ${nos}%`,
+    'find.all': 'See the studies',
+    'find.compare': 'Compare hymnals and people',
+
+    'invite.title': 'There is a place here for your hymnal',
+    'invite.body': [
+      'Do you look after a hymnal, have you received or written hymns, or do you publish someone’s? **Send them to be part of this study.** Every new hymnal helps us see all the others better.',
+      'Hymnals large or small are welcome, in any language, with the consent of those who received them or look after them. We also correct or take down what is yours, whenever you ask.'
+    ],
+    'invite.add': 'Send a hymnal',
+    'invite.fix': 'Correct or take down',
+    'invite.note': 'Text, PDF or photos are all fine. If the hymnal is already on Nossa Irmandade, its name is enough. The message is public and needs a free GitHub account.',
+    'invite.letter.add': {
+      title: 'Add a hymnal',
+      body: 'Name of the hymnal:\nWho received the hymns:\nHow you are connected to it (you received it, look after it, family, publisher):\n\nPaste the hymns here, or attach a PDF or photos.\n'
+    },
+    'invite.letter.fix': {
+      title: 'Correct or take down a hymnal',
+      body: 'Name of the hymnal and number of the hymn:\nHow you are connected to it:\nWhat to change:\n'
+    },
+
+    'chart.table': 'See as a table',
+    'study.title': 'What the hymns show',
+    'study.lead': ({ hymns, hymnals, people }) =>
+      `Studies of ${num(hymns)} hymns from ${num(hymnals)} hymnals, received by ${num(people)} people. The charts lead to the hymns they came from.`,
+    'study.verses': n => `${n}% of the hymns have a line that someone else also sings`,
+    'study.versesNote':
+      'These are whole lines, of four words or more, that pass from one hymnal to another. The ones below are sung by the most people. Tap one to see its hymns.',
+    'study.rhymes': pair => `The rhyme sung most is ${pair}`,
+    'study.rhymesNote': 'Words that rhyme at the ends of the lines of one stanza, and how many hymns have each pair.',
+    'study.voices': n => `In ${n}% of the hymns, the singer says “I”`,
+    'study.voicesNote':
+      'Those who receive hymns speak for themselves more than for the group. And when they speak to someone, the hymns prefer the reverent “vós” to “tu” and “você”. One hymn can have several voices.',
+    'voice.eu': 'eu, I',
+    'voice.nos': 'nós, we',
+    'voice.vos': 'vós, You',
+    'voice.tu': 'tu, thou',
+    'voice.voce': 'você, you',
+    'voice.euWords': 'eu, me, mim, meu, comigo',
+    'voice.nosWords': 'nós, nosso, conosco, vamos',
+    'voice.vosWords': 'vós, vos, vosso, convosco',
+    'voice.tuWords': 'tu, te, ti, teu, contigo',
+    'voice.voceWords': 'você, vocês',
+    'study.words': n => `A hundred words make up ${n}% of what is sung`,
+    'study.wordsNote': ({ distinct, once, most }) =>
+      `The hymns in Portuguese have ${distinct} different words, and ${once} of them appear only once. If you know the 300 most common, you already recognise ${most}% of what you sing.`,
+    'study.wordsLabel': 'How much of what is sung the most common words cover',
+    'study.wordsAt': n => `with the ${num(n)} most common words`,
+    'study.wordsAxis': 'Across, how many words, from the most common to the rarest. Up, how much of what is sung they cover.',
+    'study.wordsColumn': 'Most common words',
+    'study.shareColumn': 'Share of what is sung',
+    'study.map': 'Where each one stands',
+    'study.mapNote': 'Choose two measures to see who is alike and who stands out. The farther from the others, the more different.',
+    'study.map.hymnals': 'Hymnals on two measures. Use the arrow keys to move from dot to dot.',
+    'study.map.people': 'People on two measures. Use the arrow keys to move from dot to dot.',
+    'study.places.hymnals': 'Each dot is a hymnal with 500 words or more in Portuguese. Theme measures are words in every 100, leaving out linking words.',
+    'study.places.people': 'Each dot is a person who received ten hymns or more. Theme measures are words in every 100, leaving out linking words.',
+    'study.x': 'Across',
+    'study.y': 'Up',
+    'study.method': '[How the numbers are made](#/sobre)',
+    'measure.hymns': 'Hymns',
+    'measure.length': 'Words per hymn',
+    'measure.variety': 'Variety of words',
+    'measure.names': 'Sacred names',
+    'measure.nature': 'Nature',
+    'measure.virtues': 'Virtues and gifts',
+    'measure.work': 'The path',
+    'measure.eu': 'Hymns with “I”',
+    'measure.nos': 'Hymns with “we”',
+    'measure.vos': 'Hymns with “vós”',
+    'measure.shared': 'Hymns with a line others sing',
+
+    'word.none': 'This word is not in the hymns spelled this way. The search may find the closest one.',
+    'word.facts': ({ hymns, share, hymnals, people }) =>
+      `In ${plural(hymns, 'hymn', 'hymns')} (${num(share)}%), ${plural(hymnals, 'hymnal', 'hymnals')} and by ${plural(people, 'person', 'people')}`,
+    'word.read': 'Read these hymns',
+    'word.people': 'Who sings it most',
+    'word.peopleNote': n => `Share of each person’s hymns, among those who received ${num(n)} or more.`,
+    'word.outOf': ({ n, of }) => `${num(n)} of ${num(of)} hymns`,
+    'word.near': 'Goes together with',
+    'word.nearNote': 'How many times more often than chance the two share a stanza.',
+    'word.rhymes': 'Rhymes with',
+    'word.rhymesNote': 'How many hymns have each rhyme.',
+    'word.english': 'In the English translations',
+    'word.englishNote': 'How the translators wrote it, worked out line by line.',
+    'word.verses': n => `In ${plural(n, 'line', 'lines')}`,
+    'word.versesNote': 'Lined up by the word, to see what comes before and after it. Each line leads to its hymn.',
+    'word.order': 'Sort',
+    'word.order.after': 'by what comes after',
+    'word.order.before': 'by what comes before',
+    'word.order.hymnal': 'by hymnal',
+
+    'people.various': 'By several people',
+    'people.title': 'Who received the hymns',
+    'people.lead': 'The hymns of each person, gathered from every hymnal, and what sets them apart.',
+    'people.filter': 'Filter by name',
+    'people.order': 'Sort people',
+    'people.order.hymns': 'Most hymns',
+    'people.order.alpha': 'Name A to Z',
+    'person.received': n => plural(n, 'hymn received', 'hymns received'),
+    'person.compare': 'Compare',
+    'person.words': 'Words that set these hymns apart',
+    'person.wordsNote': 'They appear here far more than in the hymns of others. The number says in how many hymns.',
+    'person.elsewhere': 'Hymns in the hymnals of others',
+    'person.elsewhereNote': 'They are in none of the hymnals above.',
+    'person.numbersNote': n => `Beside each, the middle value among the ${num(n)} people with ten hymns or more.`,
+    'person.middle': value => `(middle: ${value})`,
+    'person.given': 'Offered hymns to',
+    'person.givenTo': name => `to ${name}`,
+    'person.to': 'Was offered hymns by',
+    'person.toBy': name => `by ${name}`,
+    'person.language': 'The words are in Portuguese, as in the hymns.',
+    'near.compare': 'compare',
+    'from.title': 'Gathers hymns from',
+
+    'compare.title': 'Side by side',
+    'compare.first': 'First',
+    'compare.second': 'Second',
+    'compare.words': 'The words that tell them apart',
+    'compare.wordsNote': 'The share of the hymns on each side that have the word. The differences hardest to explain by chance come first.',
+    'compare.more': name => `More in ${name}`,
+    'compare.against': share => `against ${share} on the other side`,
+    'compare.alike': 'No word stands out on this side.',
+    'compare.measures': 'The measures',
+    'compare.measuresNote': 'Only the hymns in Portuguese. Themes are words in every 100, leaving out linking words.',
+    'compare.hymns': 'Where they come closest',
+    'compare.hymnsNote': 'Pairs of hymns, one from each side, that share the words least used in the whole collection.',
+
+    'course.title': 'The course of the hymnal',
+    'course.note':
+      'Each mark is a hymn where the word appears, from the first to the last. Hymnals tend to follow the order in which the hymns arrived, so you can see what came early, what came late and what never left.',
+    'course.at': n => `hymn ${n}`,
+    'course.label': ({ word, n, first, last }) => `“${word}” in ${plural(n, 'hymn', 'hymns')}, from ${first} to ${last}`,
+    'course.first': 'first hymn',
+    'course.last': 'last hymn',
 
     'hymnal.start': 'Read from the start',
     'hymnal.source': 'See it on Nossa Irmandade',
@@ -468,6 +835,10 @@ export const STRINGS = {
     'themes.more.nature': 'More nature than average',
     'themes.more.virtues': 'More virtues and gifts than average',
     'themes.more.work': 'More about the path than average',
+    'themes.less.names': 'Fewer sacred names than average',
+    'themes.less.nature': 'Less nature than average',
+    'themes.less.virtues': 'Fewer virtues and gifts than average',
+    'themes.less.work': 'Less about the path than average',
     'themes.same': 'Themes close to average',
     'themes.note':
       'Words of each theme in every 100, leaving out linking words. The mark shows the average of all hymnals.',
@@ -482,6 +853,13 @@ export const STRINGS = {
     'numbers.longest': 'Longest hymn',
     'numbers.shortest': 'Shortest hymn',
 
+    'hymn.studyTitle': 'This hymn among the others',
+    'hymn.studyNote': 'The lines it shares with other hymns, the words most its own, its rhymes and its topics.',
+    'hymn.study': 'Study this hymn',
+    'hymn.verses': n => (n ? `${plural(n, 'line', 'lines')} that others also sing` : 'No whole line in common with other people'),
+    'hymn.more': n => `and ${num(n)} more`,
+    'hymn.words': 'The words most its own, and how many hymns have them',
+    'hymn.rhymes': 'Rhymes',
     'hymn.untitled': n => `Hymn ${n}`,
     'hymn.missing': 'The text of this hymn is not available here.',
     'hymn.gone': 'This hymn is no longer in this hymnal on Nossa Irmandade.',
@@ -490,7 +868,8 @@ export const STRINGS = {
     'hymn.barsNote': 'The bars mark the lines that are repeated.',
     'hymn.form': form => form.split(' - ').map(x => FORMS[x] || x).join(' · ').replace(/(\d)x/g, '$1×'),
     'hymn.to': to => `offered to ${to.replace(/^aos /, '').replace(/^à memória de /, 'the memory of ')}`,
-    'hymn.englishOnly': 'Only the English version of this hymn is available.',
+    'hymn.englishOnly': 'This hymn was received in English.',
+    'hymn.received.en': 'received in English',
     'hymn.noEnglish': 'This hymn has no translation here yet.',
     'hymn.machine': 'Google’s machine translation',
     'hymn.pt': 'Portuguese',
@@ -543,6 +922,8 @@ export const STRINGS = {
     'results.tip': 'Try fewer words or another spelling.',
     'results.corrected': q => `Searching for “${q}”, the closest word found in the hymns.`,
     'results.meaning': ({ word, gloss }) => `“${word}”: ${gloss}`,
+    'results.study': word => `Study the word “${word}”`,
+    'results.people': 'People:',
     'results.topic': 'Hymns on this topic:',
     'results.maybe': 'Perhaps one of these',
     'results.more': 'Show more',
@@ -552,14 +933,14 @@ export const STRINGS = {
     'results.hymnals': 'Hymnals',
     'results.number': 'By number',
     'results.english': 'In the English translations',
-    'results.start': 'Type a line, a word or a title, in Portuguese or English. To find a hymn by number, type “cruzeiro 29”.',
+    'results.start': 'Type a word, a line, a title or a name, in Portuguese or English. To find a hymn by number, type “cruzeiro 29”. Put words in quotes to find them exactly as written.',
 
     'account.signIn': 'Sign in',
     'account.signOut': 'Sign out',
     'account.create': 'Create account',
     'account.menu': name => `Account of ${name}`,
     'account.intro':
-      'An account keeps your favourites and notes on all your devices. You do not need one to read and search.',
+      'An account keeps your favourites and notes on all your devices. The rest of the site works without one.',
     'account.google': 'Continue with Google',
     'account.or': 'or with email',
     'account.email': 'Email',
@@ -599,28 +980,43 @@ export const STRINGS = {
     'foot.code': 'Code on GitHub',
 
     'about.title': 'About this site',
-    'about.body': ({ hymns, hymnals, people }) => [
+    'about.body': ({ hymns, hymnals, people, english }) => [
       ['', [
         '**Entre Folhas** is a project by the Æterni Anima collective. The name means “among the leaves” in Portuguese, where the same word can refer to the leaves of a forest and the pages of a hymnal.',
-        `The collection brings together ${num(hymns)} Santo Daime hymns from ${num(hymnals)} hymnals by ${num(people)} people. Search for a line you remember or discover which words connect one hymnal to another.`
+        `Here we study the Santo Daime hymns with text mining, statistics and exegesis: ${num(hymns)} hymns from ${num(hymnals)} hymnals, received by ${num(people)} people.`,
+        'The numbers do not say what a hymn means. They show where to look: a word that keeps returning, a line that passed from one hymnal to another, a name found only there.'
+      ]],
+      ['Where to begin', [
+        '[The constellation](#/constelacao) brings together hymnals, people or words that have something in common.',
+        '**A word.** Look up [firmeza](#/palavra/firmeza) (firmness), for example, to see who sings it most, what it rhymes with, how it was translated and every line that has it.',
+        '[A person](#/pessoas). The hymns they received in every hymnal, what sets those apart and who they were offered to.',
+        '[Side by side](#/comparar). Two hymnals or two people, and the words that tell them apart.',
+        '**A hymn.** At the end of each hymn, “Study this hymn” shows the lines that others also sing.'
+      ]],
+      ['Bring your hymnal', [
+        'We invite those who look after hymnals, those who received or wrote hymns, and those who publish them to [send new hymnals](#/participe). We also correct or take down what is yours, whenever you ask.',
+        'The hymns belong to those who received them and to their communities.'
       ]],
       ['Where the texts come from', [
         'The texts come from [Nossa Irmandade](https://nossairmandade.com/) and [O Livro da Floresta](https://www.livrodafloresta.com/en/). The translations are from a copy of Nossa Irmandade made in 2024.',
-        'Every page links to Nossa Irmandade, which has recordings of many hymns.',
-        'The hymns belong to those who received them and to their communities. Do you look after a hymnal, and want it corrected or taken down? [Write to us](https://github.com/da1me/da1me.github.io/issues).'
+        'Every page links to Nossa Irmandade, which has recordings of many hymns.'
       ]],
       ['How to read', [
         'The bars beside the lines mark what is repeated, as in printed hymnals. A bar inside another is a repeat within the repeat.'
       ]],
       ['How the numbers are made', [
         '**Counting.** When a hymn is in more than one hymnal, it counts only once in the total. Translations are left out of the word counts.',
-        '**What sets a hymnal apart.** We compare how many of its hymns use each word with how many do elsewhere. The words well above what you would expect stand out.',
-        '**Similar hymnals.** Two hymnals sit close when they lean on, and avoid, the same words. Hymns found in both are left out, so the likeness comes from the way of singing.',
+        `**Languages.** ${num(english)} hymns were received in English. Rhymes, voices and variety are measured only in the hymns in Portuguese. To compare hymnals across languages, English words are carried into Portuguese by the dictionary described below.`,
+        '**What sets a hymnal or a person apart.** We compare how many of the hymns there use each word with how many do elsewhere. The words well above what you would expect stand out, with care that rare words do not win by chance (log-odds with an informative prior).',
+        '**Who sings alike.** Those who lean on, and avoid, the same words sit close. Hymns found in two hymnals are left out, so the likeness comes from the way of singing.',
+        '**Lines in common.** Only whole lines count, the same word for word, with four words or more. This does not say who sang them first: the site does not have the dates of the hymns.',
+        '**Rhymes.** Two words rhyme when they sound the same from the stressed vowel on. This is worked out from the spelling, and is sometimes wrong.',
+        '**Translations.** A statistical method (IBM model 1) learns from the translated hymns which English word usually stands for each Portuguese word. Nobody wrote that dictionary by hand.',
         '**Themes.** These are lists of words chosen by hand. They [are in the code](https://github.com/da1me/da1me.github.io/blob/main/src/lexicon.js) and can be corrected.',
         '**Topics and names.** Each is a list of expressions, such as “falar do meu irmão” (speaking ill of my brother) for conflict. The site shows the stanza where they appear most.'
       ]],
       ['Found a mistake?', [
-        'It may be a text, a translation or a number. [Tell us on GitHub](https://github.com/da1me/da1me.github.io/issues).'
+        'It may be a text, a translation, a name or a number. [Tell us on GitHub](https://github.com/da1me/da1me.github.io/issues).'
       ]],
       ['Your data', [
         'The site has no tracking cookies and no ads. Favourites and notes stay in your browser. In Safari and on iPhones, they are deleted if you go a week without opening the site.',
@@ -630,7 +1026,7 @@ export const STRINGS = {
         'The hymnals you have already opened still open without a connection. To take them all with you, use the button [at the end of the list of hymnals](#/hinarios).'
       ]],
       ['For research', [
-        'Each hymnal has a table of all its words. The full collection is [a 2.5 MB JSON file](https://da1me.github.io/hinos/td.json), and the code behind the numbers is [on GitHub](https://github.com/da1me/da1me.github.io).',
+        'Each hymnal has a table of all its words. The full collection is [a 3.5 MB JSON file](https://da1me.github.io/hinos/td.json), and the code behind the numbers is [on GitHub](https://github.com/da1me/da1me.github.io).',
         'Each hymnal can also be downloaded as .lvr, the [open format](https://github.com/livrodafloresta/lvr) of O Livro da Floresta.'
       ]]
     ]

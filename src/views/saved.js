@@ -3,7 +3,7 @@ import { t } from '../i18n.js'
 import { fold } from '../text.js'
 import { loadHymnal } from '../data.js'
 import { hymnalLink, hymnLink, readId } from '../links.js'
-import { favouriteButton, accountHint, hymnTitle } from './parts.js'
+import { favouriteButton, accountHint, hymnTitle, whose } from './parts.js'
 
 export async function savedView (app) {
   const { hymnals } = app.index
@@ -15,7 +15,7 @@ export async function savedView (app) {
     const hymnal = hymnals[hi]
     // A hymnal that left the site keeps its line, so a note is never lost.
     if (!hymnal) return { id, hi: hymnals.length, i, title: key, from: '' }
-    if (i < 0) return { id, hi, i, title: hymnal.t, from: hymnal.p, link: hymnalLink(key) }
+    if (i < 0) return { id, hi, i, title: hymnal.t, from: whose(hymnal), link: hymnalLink(key) }
     // A book not yet available offline must not hide the other saved items.
     let hymn
     try {
