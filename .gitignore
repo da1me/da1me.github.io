@@ -12,5 +12,8 @@ hinos/full.json
 hinos/corpus.json
 _site/
 
+# where `npm run update` downloads from, which is private
+hinos/*.local.json
+
 # left by `npm run test:rules`
 *-debug.log
