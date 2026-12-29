@@ -5,7 +5,8 @@ import { loadPeople } from '../data.js'
 import { fold } from '../text.js'
 import { MEASURES } from '../stats.js'
 import { written } from '../lexicon.js'
-import { hymnLink, hymnalLink, personLink, compareLink, peopleLink } from '../links.js'
+import { hymnLink, hymnalLink, personLink, compareLink, peopleLink, personId } from '../links.js'
+import { notes } from './notes.js'
 import { hymnTitle, missing, showMore, themeMeters, wordChip } from './parts.js'
 import { showMeasure } from './study.js'
 
@@ -103,6 +104,7 @@ export async function personView (app, { id }) {
           hymnsCard(t('person.given'), null, person.given, 'person.givenTo'),
           hymnsCard(t('person.to'), null, person.to, 'person.toBy'))
       )),
+      h('section', { class: 'band' }, h('div', { class: 'wrap' }, notes(app, personId(person.k)))),
       getLang() === 'en' && person.w && h('p', { class: 'wrap small lang-note' }, t('person.language')))
   }
 }

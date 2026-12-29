@@ -1,7 +1,4 @@
 // Firebase sign-in, loaded only when someone uses an account (see account.js).
-// The key below identifies the project to Google and is public by design; what
-// protects the data is firestore.rules.
-import { initializeApp } from 'firebase/app'
 import {
   getAuth,
   GoogleAuthProvider,
@@ -10,22 +7,14 @@ import {
   getRedirectResult,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signOut,
   onAuthStateChanged
 } from 'firebase/auth'
+import { app } from './firebase.js'
 
-const firebaseConfig = {
-  apiKey: 'AIzaSyD_ahGYl5u9cWHVKRFtKRggyCgwHJ2xZiI',
-  authDomain: 'da1me-15fcd.firebaseapp.com',
-  projectId: 'da1me-15fcd',
-  storageBucket: 'da1me-15fcd.firebasestorage.app',
-  messagingSenderId: '87456203245',
-  appId: '1:87456203245:web:c4e308a3452964c94e67e4',
-  measurementId: 'G-37Z7KKPGQT'
-}
-
-export const app = initializeApp(firebaseConfig)
+export { app }
 const auth = getAuth(app)
 
 /** Emails and Google's window follow the language of the site. */
@@ -57,3 +46,15 @@ export const create = (email, password) => createUserWithEmailAndPassword(auth, 
 export const enter = (email, password) => signInWithEmailAndPassword(auth, email, password)
 export const sendReset = email => sendPasswordResetEmail(auth, email)
 export const leave = () => signOut(auth)
+
+/** Send the link that proves the address is theirs. */
+export const sendConfirmation = () => sendEmailVerification(auth.currentUser)
+
+/** Whether the address is confirmed. The database has to hear it too, in a new token. */
+export async function isConfirmed () {
+  if (!auth.currentUser.emailVerified) await auth.currentUser.reload()
+  if (!auth.currentUser.emailVerified) return false
+  const { claims } = await auth.currentUser.getIdTokenResult()
+  if (!claims.email_verified) await auth.currentUser.getIdToken(true)
+  return true
+}

@@ -5,7 +5,7 @@ import { t, num } from '../i18n.js'
 import { loadStudy, loadPeople } from '../data.js'
 import { written } from '../lexicon.js'
 import { MEASURES } from '../stats.js'
-import { hymnalLink, personLink, searchLink, wordLink, compareLink, peopleLink, homeLink } from '../links.js'
+import { hymnalLink, personLink, searchLink, wordLink, compareLink, peopleLink, homeLink, joinLink } from '../links.js'
 import { barList, curve, scatter, tableView } from '../charts.js'
 import { whose } from './parts.js'
 
@@ -107,6 +107,7 @@ export async function studyView (app) {
       h('div', { class: 'row' },
         h('a', { class: 'btn btn-moon', href: compareLink() }, t('find.compare')),
         h('a', { class: 'btn', href: peopleLink }, t('people.title')),
+        h('a', { class: 'btn', href: joinLink }, t('asks.study')),
         h('a', { class: 'btn', href: homeLink('constelacao') }, t('nav.sky')))),
     node: h('div', { class: 'study' },
       verses(study, findings),

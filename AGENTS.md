@@ -15,6 +15,7 @@ hand. Run `make b` to rebuild them after changing anything in `src/`, `scripts/`
   people's saved favourites and notes. Do not change how either is made. A new hymn goes
   after the others in `hinos/livro.json`, one that left keeps its place, and `order` says
   how to show them.
+- A person's key (`k` in `hinos/site/people.json`) identifies the notes about them.
 - Leave the hymnals in `hinos/td.json` as they are. It has the only copy of the
   translations, and the first positions come from it.
 - `src/text.js`, `src/lexicon.js`, `src/search.js`, `src/stats.js` and `src/topics.js` run
@@ -31,3 +32,6 @@ hand. Run `make b` to rebuild them after changing anything in `src/`, `scripts/`
 
 Run `npm run build`, `npx standard` and `npm test` before committing, in that order: some
 tests check the build. CI runs the three and does not publish if one fails.
+
+After changing `firestore.rules`, also run `npm run test:rules` (Java 21 or newer). CI does
+not run it, and does not publish the rules: `firebase deploy --only firestore:rules` does.

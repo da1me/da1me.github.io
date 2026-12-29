@@ -1,5 +1,5 @@
-// The account button and its dialog. An account only carries favourites and notes to other
-// devices, so Firebase is loaded only when one is in play.
+// The account button and its dialogs. An account carries favourites and notes to other
+// devices, and lets people publish and vote. Its code is loaded only when one is in play.
 import { h, fill, icon, store, toast } from './dom.js'
 import { t, getLang } from './i18n.js'
 import { homeLink } from './links.js'
@@ -48,6 +48,9 @@ export function createAccount ({ saved, changed }) {
   let user = null
   let firebase = null
   let dialog = null
+  let answered
+  /** Firebase takes a moment to tell who is here. */
+  const known = new Promise(resolve => { answered = resolve })
 
   function start () {
     if (!firebase) {
@@ -63,6 +66,7 @@ export function createAccount ({ saved, changed }) {
 
   async function userChanged (auth, next) {
     user = next
+    answered()
     session.drop(LEFT_FOR_GOOGLE)
     store.set(SIGNED_IN, user ? '1' : null)
     paint()
@@ -185,6 +189,57 @@ export function createAccount ({ saved, changed }) {
     start().catch(() => { /* reported when an action is tried */ })
   }
 
+  /** Publishing and voting need an address that is really theirs. */
+  function openConfirm () {
+    const message = h('p', { class: 'dialog-message', role: 'alert' })
+    const say = (text, isGood) => {
+      message.textContent = text
+      message.classList.toggle('is-good', Boolean(isGood))
+    }
+    const run = action => async e => {
+      const button = e.currentTarget
+      button.disabled = true
+      try {
+        await action(await start())
+      } catch (err) {
+        console.warn('Confirmation failed:', err)
+        say(messageFor(err))
+      } finally {
+        button.disabled = false
+      }
+    }
+    open([
+      h('h2', null, t('confirm.title')),
+      h('p', { class: 'small' }, t('confirm.why', user.email)),
+      h('button', { class: 'btn btn-main', type: 'button', onclick: run(auth => auth.sendConfirmation().then(() => say(t('confirm.sent', user.email), true))) }, t('confirm.send')),
+      message,
+      h('button', {
+        class: 'btn',
+        type: 'button',
+        onclick: run(async auth => {
+          if (!await auth.isConfirmed()) return say(t('confirm.notYet'))
+          dialog.close()
+          toast(t('confirm.done'))
+        })
+      }, t('confirm.check'))
+    ], t('confirm.title'))
+  }
+
+  /** Someone who may publish and vote, or null after opening what is missing. */
+  async function ready () {
+    try {
+      const auth = (user || store.get(SIGNED_IN)) && await start()
+      if (auth) await known
+      if (!user) openSignIn()
+      else if (await auth.isConfirmed()) return user.uid
+      else openConfirm()
+    } catch (err) {
+      console.warn('Could not check the account:', err)
+      toast(messageFor(err))
+    }
+    return null
+  }
+
   function openMenu () {
     const name = nameOf(user)
     open([
@@ -212,6 +267,8 @@ export function createAccount ({ saved, changed }) {
 
   return {
     signIn: openSignIn,
+    ready,
+    uid: () => (user ? user.uid : ''),
     async resume () {
       if (await usedBefore()) await start()
     },

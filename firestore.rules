@@ -1,18 +1,187 @@
 rules_version = '2';
 
-// Favourites and notes are private to each account. A user may only touch the
-// document keyed by their own uid, and nothing else in the database exists.
+// What anyone may do with the data. The site's own code can be bypassed, so every limit
+// that matters is here.
 //
+//   users/{uid}    favourites and private notes: only that person
+//   notes/{id}     notes someone chose to share: anyone reads them
+//   asks/{id}      requests for studies and anything else: anyone reads them
+//   authors/{id}   whose each of those is: only that person sees it, so that leaving a text
+//                  unsigned really hides who wrote it
+//   votes/{uid_id} one vote per person on each of those: only that person sees it
+//   writers/{uid}  when someone last published, to slow down floods
+//   admins/{uid}   who may answer requests and remove what others published. Created by
+//                  hand in the Firebase console, never through the site
+//
+// Try with:      npm run test:rules
 // Publish with:  firebase deploy --only firestore:rules
 // or paste into the Firebase console under Firestore Database -> Rules.
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+    function known() {
+      return request.auth != null;
+    }
+    // An address nobody confirmed could be anyone's, and one person could make many.
+    function confirmed() {
+      return known() && request.auth.token.email_verified == true;
+    }
+    function isAdmin() {
+      return known() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    // Deny everything else by default.
+    match /users/{userId} {
+      allow read, write: if known() && request.auth.uid == userId;
+    }
+
+    match /admins/{userId} {
+      allow get: if known() && request.auth.uid == userId;
+    }
+
+    /* Publishing. */
+
+    function fits(text, least, most) {
+      return text is string && text.size() >= least && text.size() <= most;
+    }
+    // A hymnal ("o-cruzeiro-mestre-irineu"), a hymn ("…#29"), a person ("p.…") or a word ("w.…").
+    function isPlace(about) {
+      return fits(about, 1, 200) && about.matches('^([pw][.])?[a-z0-9-]+(#[0-9]{1,4})?$');
+    }
+    function isNew(data) {
+      return data.at == request.time
+        && data.up == 0 && data.down == 0 && data.score == 0
+        && fits(data.name, 0, 40)
+        && data.lang in ['pt', 'en'];
+    }
+    // Writing down the time is part of publishing, and the time before must be a while ago.
+    function paced() {
+      let mine = /databases/$(database)/documents/writers/$(request.auth.uid);
+      return getAfter(mine).data.last == request.time
+        && (!exists(mine) || get(mine).data.last < request.time - duration.value(15, 's'));
+    }
+    function author(id) {
+      return /databases/$(database)/documents/authors/$(id);
+    }
+    function isMine(id) {
+      return known() && get(author(id)).data.uid == request.auth.uid;
+    }
+    function willBeMine(id) {
+      return getAfter(author(id)).data.uid == request.auth.uid;
+    }
+    function changes(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    match /writers/{userId} {
+      allow create, update: if confirmed() && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['last'])
+        && request.resource.data.last == request.time;
+    }
+
+    // Written together with the text, and removed together with it.
+    match /authors/{id} {
+      allow list: if known() && resource.data.uid == request.auth.uid;
+      allow create: if confirmed()
+        && request.resource.data.keys().hasOnly(['uid', 'of'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.of in ['notes', 'asks']
+        && !exists(text(request.resource.data.of))
+        && existsAfter(text(request.resource.data.of));
+      allow delete: if known() && (resource.data.uid == request.auth.uid || isAdmin())
+        && !existsAfter(text(resource.data.of));
+
+      function text(kind) {
+        return /databases/$(database)/documents/$(kind)/$(id);
+      }
+    }
+
+    match /notes/{id} {
+      allow get: if true;
+      allow list: if request.query.limit <= 200;
+      allow create: if confirmed()
+        && request.resource.data.keys().hasOnly(['name', 'about', 'text', 'lang', 'at', 'up', 'down', 'score'])
+        && isNew(request.resource.data)
+        && willBeMine(id)
+        && isPlace(request.resource.data.about)
+        && fits(request.resource.data.text, 1, 5000)
+        && paced();
+      allow update: if confirmed() && (isMyEdit() || isMyVote('notes', id));
+      allow delete: if isMine(id) || isAdmin();
+
+      function isMyEdit() {
+        return isMine(id)
+          && changes(['text', 'name', 'edited'])
+          && request.resource.data.edited == request.time
+          && fits(request.resource.data.text, 1, 5000)
+          && fits(request.resource.data.name, 0, 40);
+      }
+    }
+
+    match /asks/{id} {
+      allow get: if true;
+      allow list: if request.query.limit <= 200;
+      allow create: if confirmed()
+        && request.resource.data.keys().hasOnly(['name', 'about', 'text', 'lang', 'at', 'up', 'down', 'score', 'state'])
+        && isNew(request.resource.data)
+        && willBeMine(id)
+        && (request.resource.data.about == '' || isPlace(request.resource.data.about))
+        && fits(request.resource.data.text, 1, 1500)
+        && request.resource.data.state == 'open'
+        && paced();
+      allow update: if (confirmed() && isMyVote('asks', id)) || (isAdmin() && isAnswer());
+      allow delete: if isMine(id) || isAdmin();
+
+      function isAnswer() {
+        return changes(['state', 'reply', 'link', 'answered'])
+          && request.resource.data.state in ['open', 'doing', 'done', 'no']
+          && fits(request.resource.data.reply, 0, 2000)
+          && fits(request.resource.data.link, 0, 300)
+          && request.resource.data.link.matches('^$|^#/.*|^https://.*')
+          && request.resource.data.answered == request.time;
+      }
+    }
+
+    /* Voting. The vote and the count change together, each one checking the other. */
+
+    function one(vote, side) {
+      return vote == side ? 1 : 0;
+    }
+    function counts(old, now, was, will) {
+      return now.up == old.up + one(will, 1) - one(was, 1)
+        && now.down == old.down + one(will, -1) - one(was, -1)
+        && now.score == now.up - now.down;
+    }
+
+    function isMyVote(kind, id) {
+      let ballot = /databases/$(database)/documents/votes/$(request.auth.uid + '_' + id);
+      let was = exists(ballot) ? get(ballot).data.v : 0;
+      let after = getAfter(ballot).data;
+      return changes(['up', 'down', 'score'])
+        && !isMine(id)
+        && after.of == kind
+        && counts(resource.data, request.resource.data, was, after.v);
+    }
+
+    match /votes/{id} {
+      allow get: if known() && id.matches('^' + request.auth.uid + '_.*');
+      allow list: if known() && resource.data.uid == request.auth.uid;
+      allow create: if confirmed() && isVote(0);
+      allow update: if confirmed() && resource.data.of == request.resource.data.of && isVote(resource.data.v);
+
+      function isVote(was) {
+        let vote = request.resource.data;
+        let post = /databases/$(database)/documents/$(vote.of)/$(vote.on);
+        return vote.keys().hasOnly(['uid', 'of', 'on', 'v'])
+          && vote.uid == request.auth.uid
+          && vote.of in ['notes', 'asks']
+          && id == request.auth.uid + '_' + vote.on
+          && vote.v in [-1, 0, 1]
+          && !isMine(vote.on)
+          && counts(get(post).data, getAfter(post).data, was, vote.v);
+      }
+    }
+
+    // Nothing else in the database exists.
     match /{document=**} {
       allow read, write: if false;
     }

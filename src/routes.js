@@ -1,7 +1,7 @@
 import { fold } from './text.js'
 
 // Reads the address after "#". Addresses are in Portuguese, like the hymns.
-const SECTIONS = ['constelacao', 'assuntos', 'palavras', 'hinarios', 'participe']
+const SECTIONS = ['constelacao', 'assuntos', 'palavras', 'hinarios']
 
 /**
  * The hymnal meant by an address: "o-cruzeiro" is enough for
@@ -34,6 +34,7 @@ export function parseRoute (hash) {
   if (first === 'palavra' && key && !at) return { name: 'word', word: key }
   if (first === 'pessoa' && key && !at) return { name: 'person', id: key }
   if (first === 'estudo' && key && !at) return { name: 'study', section: key }
+  if (first === 'participe' && !at) return { name: 'commons', section: key, about: within }
   if (first === 'comparar') return { name: 'compare', a: key || '', b: at || '' }
   if (key) return { name: 'missing' }
   if (SECTIONS.includes(first)) return { name: 'home', section: first }

@@ -3,7 +3,7 @@ import { t, num, getLang } from '../i18n.js'
 import { loadHymnal } from '../data.js'
 import { fold, hash, words } from '../text.js'
 import { glossOf, written } from '../lexicon.js'
-import { hymnalLink, hymnLink, hymnId, wordLink, compareLink, studyLink } from '../links.js'
+import { hymnalLink, hymnLink, hymnId, wordLink, compareLink, joinLink, studyLink } from '../links.js'
 import { withTip } from '../charts.js'
 import { canKeep, watch, keepAll, dropAll } from '../offline.js'
 import { TOPICS } from '../topics.js'
@@ -269,7 +269,8 @@ function findings ({ index }) {
       h('a', { href: `${studyLink}/${part}` }, h('b', null, figure), h('span', null, text))))),
     h('div', { class: 'row findings-more' },
       h('a', { class: 'btn btn-main', href: studyLink }, t('find.all')),
-      h('a', { class: 'btn', href: compareLink() }, t('find.compare')))
+      h('a', { class: 'btn', href: compareLink() }, t('find.compare')),
+      h('a', { class: 'btn', href: joinLink }, t('asks.study')))
   ))
 }
 

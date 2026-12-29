@@ -10,11 +10,11 @@ const letter = kind => {
 }
 
 /** Asks those who keep, received or publish hymns to send them. */
-export const invitation = () => h('section', { class: 'band invite', id: 'participe' }, h('div', { class: 'wrap' },
+export const invitation = () => h('section', { class: 'band invite', id: 'convite' }, h('div', { class: 'wrap' },
   h('h2', null, t('invite.title')),
   t('invite.body').map(text => h('p', null, rich(text))),
   h('div', { class: 'row' },
     h('a', { class: 'btn btn-main', href: letter('add'), rel: 'noopener' }, t('invite.add')),
     h('a', { class: 'btn', href: letter('fix'), rel: 'noopener' }, t('invite.fix'))),
-  h('p', { class: 'small' }, t('invite.note'))
+  h('p', { class: 'small' }, rich(t('invite.note')))
 ))

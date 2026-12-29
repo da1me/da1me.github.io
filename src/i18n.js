@@ -27,6 +27,7 @@ export const STRINGS = {
     'nav.study': 'Estudo',
     'nav.people': 'Pessoas',
     'nav.sky': 'Constelação',
+    'nav.join': 'Participe',
     'nav.about': 'Sobre',
     'nav.saved': 'Favoritos',
     'nav.top': 'Voltar ao topo',
@@ -181,7 +182,7 @@ export const STRINGS = {
     ],
     'invite.add': 'Enviar um hinário',
     'invite.fix': 'Corrigir ou retirar',
-    'invite.note': 'Aceitamos texto, PDF ou foto. Se o hinário já está no Nossa Irmandade, basta dizer o nome. A mensagem é pública e pede uma conta gratuita no GitHub.',
+    'invite.note': 'Aceitamos texto, PDF ou foto. Se o hinário já está no Nossa Irmandade, basta dizer o nome. A mensagem é pública e pede uma conta gratuita no GitHub. Se preferir, [escreva nos pedidos](#/participe).',
     'invite.letter.add': {
       title: 'Incluir um hinário',
       body: 'Nome do hinário:\nQuem recebeu os hinos:\nQual é a sua relação com o hinário (quem recebeu, guardião, família, editor):\n\nCole os hinos aqui, ou anexe um PDF ou fotos.\n'
@@ -407,6 +408,64 @@ export const STRINGS = {
     'notes.hintWeekly':
       'Notas e favoritos ficam neste navegador, que os apaga se você passar uma semana sem abrir o site. Entre para não perdê-los.',
 
+    'share.note': 'Compartilhar esta nota',
+    'share.update': 'Atualizar a nota compartilhada',
+    'share.isShared': 'Você compartilhou esta nota.',
+    'share.publish': 'Publicar',
+    'share.cancel': 'Cancelar',
+    'share.done': 'Nota publicada',
+
+    'shared.title': 'Notas compartilhadas',
+    'shared.none': 'Ninguém compartilhou uma nota aqui ainda.',
+    'shared.failed': 'Não foi possível carregar. Verifique a conexão.',
+    'shared.ask': 'Quer ver um estudo sobre isto?',
+    'shared.askLink': 'Peça aqui',
+    'shared.latest': 'Notas compartilhadas',
+    'shared.latestNote': 'As mais novas. Para escrever a sua, abra um hino, um hinário ou uma pessoa.',
+
+    'posts.signAs': 'Assinar como',
+    'posts.nobody': 'Anônimo',
+    'posts.public': 'Use o nome que quiser, ou nenhum. Todos poderão ler, e votar a favor ou contra.',
+    'posts.long': most => `A nota pode ter até ${num(most)} letras.`,
+    'posts.wait': 'Não foi aceito. Se você acabou de publicar, espere alguns segundos e tente de novo.',
+    'posts.failed': 'Não deu certo. Verifique a conexão e tente de novo.',
+    'posts.none': 'Nada por aqui ainda.',
+    'posts.hidden': 'Fechado pelos votos. Ler mesmo assim',
+    'posts.edited': 'editada',
+    'posts.remove': 'Apagar',
+    'posts.sure': 'Apagar para todos? Não dá para desfazer.',
+    'posts.manners': 'Escreva com respeito. Retiramos o que ofende ou expõe alguém.',
+
+    'votes.label': 'Votos',
+    'votes.up': 'Votar a favor',
+    'votes.down': 'Votar contra',
+    'votes.count': ({ up, down }) => `${num(up)} a favor, ${num(down)} contra`,
+
+    'asks.lead': 'Peça um estudo, uma análise ou o que fizer falta, e vote no que os outros pediram.',
+    'asks.study': 'Pedir um estudo',
+    'asks.list': 'Pedidos',
+    'asks.title': 'O que você gostaria de ver aqui?',
+    'asks.examples': 'Por exemplo: como a palavra “firmeza” muda ao longo de O Cruzeiro, ou quais hinos falam de um sonho.',
+    'asks.placeholder': 'Escreva seu pedido…',
+    'asks.about': 'Sobre',
+    'asks.anything': 'pedir outra coisa',
+    'asks.send': 'Enviar pedido',
+    'asks.sent': 'Pedido publicado',
+    'asks.order': 'Ordem dos pedidos',
+    'asks.order.best': 'Mais votados',
+    'asks.order.newest': 'Mais novos',
+    'asks.settled': 'Já respondidos',
+    'asks.reply': 'Resposta do Entre Folhas',
+    'asks.see': 'Ver',
+    'asks.answer': 'Responder',
+    'asks.state': 'Situação',
+    'asks.state.open': 'Aberto',
+    'asks.state.doing': 'Em andamento',
+    'asks.state.done': 'Feito',
+    'asks.state.no': 'Não será feito',
+    'asks.link': 'Link: #/estudo ou https://…',
+    'asks.save': 'Salvar resposta',
+
     'saved.title': 'Favoritos e notas',
     'saved.filter': 'Buscar nos favoritos e nas notas',
     'saved.count': n => plural(n, 'item guardado', 'itens guardados'),
@@ -439,7 +498,7 @@ export const STRINGS = {
     'account.create': 'Criar conta',
     'account.menu': name => `Conta de ${name}`,
     'account.intro':
-      'A conta guarda seus favoritos e notas em todos os seus aparelhos. O resto do site funciona sem ela.',
+      'A conta guarda seus favoritos e notas em todos os seus aparelhos. Com ela você também compartilha notas, faz pedidos e vota.',
     'account.google': 'Continuar com o Google',
     'account.or': 'ou com e-mail',
     'account.email': 'E-mail',
@@ -462,6 +521,14 @@ export const STRINGS = {
     'account.error.network-request-failed': 'Sem conexão. Verifique a internet e tente de novo.',
     'account.error.popup-closed-by-user': 'A janela do Google foi fechada antes de terminar.',
     'account.error.unavailable': 'Essa forma de entrar não está disponível agora.',
+
+    'confirm.title': 'Confirme seu e-mail',
+    'confirm.why': email => `Para publicar e votar, precisamos saber que ${email} é seu. O endereço não aparece para ninguém.`,
+    'confirm.send': 'Enviar o link',
+    'confirm.sent': email => `Enviamos um link para ${email}. Abra-o e volte aqui. Se não chegar, veja no spam.`,
+    'confirm.check': 'Já confirmei',
+    'confirm.notYet': 'A confirmação ainda não chegou. Abra o link que enviamos e tente de novo.',
+    'confirm.done': 'E-mail confirmado',
 
     'load.hymns': p => `Carregando os hinos… ${p}%`,
     'load.wait': 'Carregando…',
@@ -493,7 +560,7 @@ export const STRINGS = {
         '**Um hino.** No fim da página de cada um, “Estudar este hino” mostra os versos que outros também cantam.'
       ]],
       ['Traga o seu hinário', [
-        'Convidamos guardiões de hinários, quem recebeu ou compôs hinos e quem os publica a [enviar novos hinários](#/participe). Também corrigimos ou retiramos o que for seu, quando você pedir.',
+        'Convidamos guardiões de hinários, quem recebeu ou compôs hinos e quem os publica a [enviar novos hinários](#/participe/convite). Também corrigimos ou retiramos o que for seu, quando você pedir.',
         'Os hinos pertencem a quem os recebeu e às suas irmandades.'
       ]],
       ['De onde vêm as letras', [
@@ -519,7 +586,8 @@ export const STRINGS = {
       ]],
       ['Seus dados', [
         'O site não usa cookies de rastreamento nem anúncios. Favoritos e notas ficam no seu navegador. No Safari e no iPhone, eles são apagados se você passar uma semana sem abrir o site.',
-        'Se você criar uma conta, eles ficam também no Firebase, do Google, e nenhum outro visitante pode vê-los.'
+        'Se você criar uma conta, eles ficam também no Firebase, do Google, e nenhum outro visitante pode vê-los.',
+        'O que você compartilha em Participe ou nas notas é público, com o nome que você escolher, e você pode apagar quando quiser. Seu e-mail não aparece, e as páginas mostram só a soma dos votos, nunca quem votou. Tudo isso vem do Firebase quando você chega a essa parte da página.'
       ]],
       ['Sem internet', [
         'Os hinários que você já abriu continuam abrindo sem conexão. Para levar todos, use o botão [no fim da lista de hinários](#/hinarios).'
@@ -540,6 +608,7 @@ export const STRINGS = {
     'nav.study': 'Study',
     'nav.people': 'People',
     'nav.sky': 'Constellation',
+    'nav.join': 'Take part',
     'nav.about': 'About',
     'nav.saved': 'Favourites',
     'nav.top': 'Back to top',
@@ -694,7 +763,7 @@ export const STRINGS = {
     ],
     'invite.add': 'Send a hymnal',
     'invite.fix': 'Correct or take down',
-    'invite.note': 'Text, PDF or photos are all fine. If the hymnal is already on Nossa Irmandade, its name is enough. The message is public and needs a free GitHub account.',
+    'invite.note': 'Text, PDF or photos are all fine. If the hymnal is already on Nossa Irmandade, its name is enough. The message is public and needs a free GitHub account. If you prefer, [write it as a request](#/participe).',
     'invite.letter.add': {
       title: 'Add a hymnal',
       body: 'Name of the hymnal:\nWho received the hymns:\nHow you are connected to it (you received it, look after it, family, publisher):\n\nPaste the hymns here, or attach a PDF or photos.\n'
@@ -920,6 +989,64 @@ export const STRINGS = {
     'notes.hintWeekly':
       'Notes and favourites stay in this browser, which deletes them if you go a week without opening the site. Sign in so you do not lose them.',
 
+    'share.note': 'Share this note',
+    'share.update': 'Update the shared note',
+    'share.isShared': 'You shared this note.',
+    'share.publish': 'Publish',
+    'share.cancel': 'Cancel',
+    'share.done': 'Note published',
+
+    'shared.title': 'Shared notes',
+    'shared.none': 'Nobody has shared a note here yet.',
+    'shared.failed': 'Could not load. Check your connection.',
+    'shared.ask': 'Would you like a study of this?',
+    'shared.askLink': 'Ask here',
+    'shared.latest': 'Shared notes',
+    'shared.latestNote': 'The newest. To write yours, open a hymn, a hymnal or a person.',
+
+    'posts.signAs': 'Sign as',
+    'posts.nobody': 'Anonymous',
+    'posts.public': 'Use any name you like, or none. Everyone will be able to read it, and to vote it up or down.',
+    'posts.long': most => `A note can have up to ${num(most)} letters.`,
+    'posts.wait': 'It was not accepted. If you have just published something, wait a few seconds and try again.',
+    'posts.failed': 'That did not work. Check your connection and try again.',
+    'posts.none': 'Nothing here yet.',
+    'posts.hidden': 'Closed by votes. Read it anyway',
+    'posts.edited': 'edited',
+    'posts.remove': 'Delete',
+    'posts.sure': 'Delete it for everyone? This cannot be undone.',
+    'posts.manners': 'Write with respect. We remove what offends or exposes someone.',
+
+    'votes.label': 'Votes',
+    'votes.up': 'Vote up',
+    'votes.down': 'Vote down',
+    'votes.count': ({ up, down }) => `${num(up)} up, ${num(down)} down`,
+
+    'asks.lead': 'Ask for a study, an analysis or anything you miss, and vote on what others asked for.',
+    'asks.study': 'Ask for a study',
+    'asks.list': 'Requests',
+    'asks.title': 'What would you like to see here?',
+    'asks.examples': 'For example: how the word “firmeza” changes along O Cruzeiro, or which hymns tell of a dream.',
+    'asks.placeholder': 'Write your request…',
+    'asks.about': 'About',
+    'asks.anything': 'ask for something else',
+    'asks.send': 'Send request',
+    'asks.sent': 'Request published',
+    'asks.order': 'Order of the requests',
+    'asks.order.best': 'Most voted',
+    'asks.order.newest': 'Newest',
+    'asks.settled': 'Already answered',
+    'asks.reply': 'Answer from Entre Folhas',
+    'asks.see': 'See it',
+    'asks.answer': 'Answer',
+    'asks.state': 'Status',
+    'asks.state.open': 'Open',
+    'asks.state.doing': 'Under way',
+    'asks.state.done': 'Done',
+    'asks.state.no': 'Will not be done',
+    'asks.link': 'Link: #/estudo or https://…',
+    'asks.save': 'Save answer',
+
     'saved.title': 'Favourites and notes',
     'saved.filter': 'Search favourites and notes',
     'saved.count': n => plural(n, 'saved item', 'saved items'),
@@ -952,7 +1079,7 @@ export const STRINGS = {
     'account.create': 'Create account',
     'account.menu': name => `Account of ${name}`,
     'account.intro':
-      'An account keeps your favourites and notes on all your devices. The rest of the site works without one.',
+      'An account keeps your favourites and notes on all your devices. With it you can also share notes, ask for things and vote.',
     'account.google': 'Continue with Google',
     'account.or': 'or with email',
     'account.email': 'Email',
@@ -975,6 +1102,14 @@ export const STRINGS = {
     'account.error.network-request-failed': 'No connection. Check the internet and try again.',
     'account.error.popup-closed-by-user': 'The Google window was closed before finishing.',
     'account.error.unavailable': 'That way of signing in is not available right now.',
+
+    'confirm.title': 'Confirm your email',
+    'confirm.why': email => `To publish and vote, we need to know that ${email} is yours. Nobody else sees the address.`,
+    'confirm.send': 'Send the link',
+    'confirm.sent': email => `We sent a link to ${email}. Open it and come back here. If it does not arrive, look in spam.`,
+    'confirm.check': 'I have confirmed',
+    'confirm.notYet': 'The confirmation has not arrived yet. Open the link we sent and try again.',
+    'confirm.done': 'Email confirmed',
 
     'load.hymns': p => `Loading the hymns… ${p}%`,
     'load.wait': 'Loading…',
@@ -1006,7 +1141,7 @@ export const STRINGS = {
         '**A hymn.** At the end of each hymn, “Study this hymn” shows the lines that others also sing.'
       ]],
       ['Bring your hymnal', [
-        'We invite those who look after hymnals, those who received or wrote hymns, and those who publish them to [send new hymnals](#/participe). We also correct or take down what is yours, whenever you ask.',
+        'We invite those who look after hymnals, those who received or wrote hymns, and those who publish them to [send new hymnals](#/participe/convite). We also correct or take down what is yours, whenever you ask.',
         'The hymns belong to those who received them and to their communities.'
       ]],
       ['Where the texts come from', [
@@ -1032,7 +1167,8 @@ export const STRINGS = {
       ]],
       ['Your data', [
         'The site has no tracking cookies and no ads. Favourites and notes stay in your browser. In Safari and on iPhones, they are deleted if you go a week without opening the site.',
-        'If you create an account, they are also kept in Google’s Firebase, where no other visitor can see them.'
+        'If you create an account, they are also kept in Google’s Firebase, where no other visitor can see them.',
+        'What you share under Take part or in the notes is public, under the name you choose, and you can delete it whenever you like. Your email is not shown, and the pages show only the total of the votes, never who voted. All of this comes from Firebase when you reach that part of the page.'
       ]],
       ['Without internet', [
         'The hymnals you have already opened still open without a connection. To take them all with you, use the button [at the end of the list of hymnals](#/hinarios).'

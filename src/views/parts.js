@@ -40,52 +40,6 @@ export const shareButton = title =>
   h('button', { class: 'btn share', type: 'button', 'aria-label': t('share'), onclick: () => share(title) },
     icon('share'), h('span', null, t('share')))
 
-/** Private notes on a hymn or hymnal, saved as you type. */
-export function notes (app, id) {
-  const status = h('p', { class: 'notes-status', role: 'status' })
-  const box = h('textarea', {
-    id: 'notes',
-    rows: 4,
-    placeholder: t('notes.placeholder'),
-    'aria-label': t('notes.title')
-  })
-  box.value = app.saved.note(id)
-
-  let timer
-  const say = (key, isError) => {
-    status.classList.toggle('is-error', Boolean(isError))
-    status.textContent = t(key)
-  }
-  const save = async () => {
-    clearTimeout(timer)
-    if (box.value.trim() === app.saved.note(id)) return
-    say('notes.saving')
-    try {
-      await app.saved.saveNote(id, box.value)
-      say(app.saved.inAccount() ? 'notes.account' : 'notes.local')
-    } catch (err) {
-      console.warn('Could not save the note:', err)
-      say('notes.failed', true)
-      // The text is still in the box: try again when the connection returns.
-      window.addEventListener('online', save, { once: true })
-    }
-  }
-  box.addEventListener('input', () => {
-    clearTimeout(timer)
-    timer = setTimeout(save, 800)
-  })
-  box.addEventListener('blur', save)
-
-  const hint = accountHint(app)
-  const section = h('section', { class: 'notes', 'aria-labelledby': 'notes-title' },
-    h('h2', { id: 'notes-title' }, t('notes.title')), box, status, hint)
-  box.refresh = () => {
-    status.textContent = ''
-    if (document.activeElement !== box) box.value = app.saved.note(id)
-  }
-  return section
-}
-
 /** Where saved things live, for visitors without an account. */
 export function accountHint (app) {
   const text = t(forgetsWeekly ? 'notes.hintWeekly' : 'notes.hint')
@@ -95,9 +49,9 @@ export function accountHint (app) {
   return hint
 }
 
-/** Bring stars and notes up to date after they changed elsewhere. */
+/** Bring stars, notes and votes up to date after they changed elsewhere, or someone signed in. */
 export function refreshSaved (root) {
-  root.querySelectorAll('.fav, .notes textarea, .notes .small, .saved .small').forEach(el => el.refresh && el.refresh())
+  root.querySelectorAll('.fav, .notes textarea, .notes .small, .saved .small, .shared').forEach(el => el.refresh && el.refresh())
 }
 
 /** A few hymns have no title in the source, only their number. */
@@ -157,7 +111,7 @@ export function showMore (list, first, step, render, label) {
   const grow = by => {
     const next = list.slice(shown, shown + by).map(render)
     holder.append(...next)
-    if (shown && next[0]) next[0].querySelector('a').focus({ preventScroll: true })
+    if (shown && next[0]) next[0].querySelector('a, button').focus({ preventScroll: true })
     shown += next.length
     more.hidden = shown >= list.length
   }

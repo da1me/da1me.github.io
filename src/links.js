@@ -1,3 +1,5 @@
+import { fold } from './text.js'
+
 // Addresses inside the site. Positions start at 1 and match the printed number in
 // most hymnals; a few restart their numbering, so the position is what is unique.
 export const homeLink = (section = '') => `#/${section}`
@@ -19,8 +21,17 @@ export const topicLink = (id, key) => `#/assunto/${id}${key ? `?em=${key}` : ''}
  */
 export const inOrder = ({ order, hymns }) => order || hymns.map((_, i) => i)
 
-/** Saved items: a hymnal by its key, a hymn by "key#position". */
+/** What people ask for and share. `about` is what a request is about, as an id below. */
+export const joinLink = '#/participe'
+export const askLink = about => `${joinLink}?em=${encodeURIComponent(about)}`
+
+/**
+ * What a favourite, a note or a request is about: a hymnal by its key, a hymn by
+ * "key#position", a person by "p." and their key, a word by "w." and the word, folded.
+ */
 export const hymnId = (key, i) => `${key}#${i + 1}`
+export const personId = key => `p.${key}`
+export const wordId = word => `w.${fold(word).replace(/ /g, '-')}`
 export function readId (id) {
   const [key, at] = id.split('#')
   return { key, i: at === undefined ? -1 : Number(at) - 1 }

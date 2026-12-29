@@ -31,6 +31,13 @@ anything of yours to be corrected or taken down.
 
 The site explains how each number is made, in [About](https://da1me.github.io/#/sobre).
 
+## Take part
+
+On [Participe](https://da1me.github.io/#/participe), anyone can ask for a study, an
+analysis or anything else, and vote requests up or down. Hymns, hymnals and people have
+notes: they are private, and whoever wants to can share theirs for others to read and vote
+on. Reading needs no account; publishing and voting need one with a confirmed email.
+
 ## Run it on your computer
 
 You need Node 22 or newer.
@@ -52,6 +59,7 @@ To try it, open <http://127.0.0.1:8092/> instead.
 | `npm run build` | Prepares the hymns and the code, as the published site has them |
 | `npm run update` | Brings the hymns up to date, for whoever has the address of the file or a copy of it |
 | `npm test` | Runs the tests. Some of them check the result of `npm run build` |
+| `npm run test:rules` | Tests `firestore.rules` on your computer. It needs Java 21 or newer and the [Firebase CLI](https://firebase.google.com/docs/cli) |
 | `npx standard` | Checks the code style (`npm run fixme` corrects most of it) |
 
 ## Where things are
@@ -73,6 +81,8 @@ To try it, open <http://127.0.0.1:8092/> instead.
 | `src/bars.js`, `src/lvr.js` | The repetition bars, and hymnals as [.lvr files](https://github.com/livrodafloresta/lvr) |
 | `src/topics.js` | The expressions behind each topic and name, such as friendship or the orishas |
 | `src/lexicon.js` | The words of each theme, their meanings in English, and the linking words left out of the counts |
+| `src/account.js`, `src/auth.js`, `src/saved.js` | Accounts, favourites and private notes |
+| `src/community.js`, `src/commons.js`, `src/posts.js` | Shared notes, requests and votes |
 | `sw.js`, `src/offline.js` | Reading without internet |
 
 `hinos/site/` and `scripts/dist/` are generated and stay out of git.
@@ -123,5 +133,27 @@ devices.
 
 - `da1me.github.io` has to be listed in the Firebase console under Authentication →
   Settings → Authorized domains.
-- `firestore.rules` lets each person reach only their own data. After changing it, run
-  `firebase deploy --only firestore:rules`.
+- `firestore.rules` decides who may read and write what. After changing it, run
+  `npm run test:rules` and then `firebase deploy --only firestore:rules`. Publishing the
+  site does not publish the rules.
+
+| Collection | What it has | Who reads it |
+| --- | --- | --- |
+| `users/{uid}` | Favourites and private notes | That person |
+| `notes`, `asks` | Shared notes and requests, with the count of their votes | Everyone |
+| `authors/{post}` | Whose each text is. It is apart so that an unsigned text says nothing about who wrote it | That person |
+| `votes/{uid}_{post}` | One person's vote on one text | That person |
+| `writers/{uid}` | When someone last published. They wait 15 seconds between texts | Nobody |
+| `admins/{uid}` | Who looks after the site | That person |
+
+### Look after what people publish
+
+Whoever has a document in `admins` can delete any note or request, and answer requests, on
+the site itself. To add someone:
+
+1. In the Firebase console, copy their User UID from Authentication → Users.
+2. In Firestore Database, start a collection called `admins`, if there is none, and add a
+   document with that UID as its ID. It needs no fields.
+
+A text that reaches three more votes against than in favour is shown closed, and can still
+be opened. Nothing tells you about a new request: look at the page now and then.

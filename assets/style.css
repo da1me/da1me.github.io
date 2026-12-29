@@ -381,6 +381,7 @@ mark {
 }
 
 input[type='search'],
+input[type='text'],
 input[type='email'],
 input[type='password'],
 select,
@@ -533,7 +534,7 @@ textarea::placeholder {
 
 .nav {
   display: flex;
-  gap: clamp(1rem, 2.2vw, 2.1rem);
+  gap: clamp(1rem, 2.2vw, 1.75rem);
   align-items: center;
 }
 
@@ -2451,6 +2452,175 @@ figure {
   text-align: right;
 }
 
+/* What people share: notes, requests and votes */
+
+.notes {
+  display: grid;
+  gap: 2.25rem 3rem;
+  align-items: start;
+}
+
+.sharing > * {
+  margin-top: 0.5rem;
+}
+
+.sign {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.sign :is(textarea, input),
+.sign-name {
+  width: 100%;
+}
+
+.sign textarea {
+  field-sizing: content;
+  min-height: 6.5rem;
+  resize: vertical;
+}
+
+.sign-name {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.sign-name input {
+  max-width: 22rem;
+}
+
+.sign-name small {
+  color: var(--ink-2);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.shared > h2 + div {
+  margin-top: 0.35rem;
+}
+
+.sign [role='alert']:empty {
+  display: none;
+}
+
+.asking {
+  row-gap: 2.5rem;
+}
+
+.ask-form h2 {
+  font-size: 1.3rem;
+}
+
+.posts {
+  margin-block: 0.25rem 1rem;
+}
+
+.post {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding-block: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.votes {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  color: var(--ink-2);
+}
+
+.votes b {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.vote {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 36px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--ink-2);
+}
+
+.vote:hover:not(:disabled) {
+  background: var(--green-soft);
+  color: var(--ink);
+}
+
+.vote:disabled {
+  opacity: 0.35;
+}
+
+.vote[aria-pressed='true'] {
+  color: var(--green);
+}
+
+.vote[aria-pressed='true'] svg {
+  stroke-width: 3.2;
+}
+
+.post-body > * + * {
+  margin-top: 0.4rem;
+}
+
+.post-text {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.post-place {
+  font-size: 0.9375rem;
+}
+
+.post-place a {
+  font-weight: 600;
+}
+
+.post-place span,
+.post-by {
+  color: var(--ink-2);
+}
+
+.post-by {
+  font-size: 0.9rem;
+}
+
+.post-state {
+  width: fit-content;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--green-soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.post-state.is-no {
+  background: var(--band);
+  color: var(--ink-2);
+}
+
+.post-reply {
+  padding: 0.7rem 1rem;
+  border-radius: 12px;
+  background: var(--green-soft);
+}
+
+.post-body summary {
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.shared h3 {
+  margin-top: 1.5rem;
+  font-size: 1.15rem;
+}
+
 .notes h2,
 .after h2 {
   font-size: 1.3rem;
@@ -2982,7 +3152,14 @@ figure {
 
 /* ----------------------------------------------------------- Wider screens */
 
-@media (max-width: 64.99rem) {
+/* The menu beside the name has no room for the word next to the star. */
+@media (min-width: 75rem) {
+  .nav-saved span {
+    display: none;
+  }
+}
+
+@media (max-width: 74.99rem) {
   .nav {
     order: 3;
     width: 100%;
@@ -3285,7 +3462,8 @@ figure {
   }
 
   .pairing,
-  .pair {
+  .pair,
+  .wrap:not(.pair) > .notes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -3331,6 +3509,16 @@ figure {
 
   .split {
     grid-template-columns: minmax(0, 1fr) 22rem;
+  }
+
+  /* On a phone the form comes first: the list may be long. */
+  .ask-form {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .asking {
+    column-gap: 3rem;
   }
 
   .hymn {

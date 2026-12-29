@@ -5,6 +5,7 @@ import { searchLink } from './links.js'
 import { parseRoute, wholeKey } from './routes.js'
 import { createSaved } from './saved.js'
 import { createAccount } from './account.js'
+import { createCommunity } from './community.js'
 import { startOffline } from './offline.js'
 import { homeView } from './views/home.js'
 import { hymnalView } from './views/hymnal.js'
@@ -18,6 +19,7 @@ import { peopleView, personView } from './views/person.js'
 import { compareView } from './views/compare.js'
 import { hideTip } from './charts.js'
 import { aboutView } from './views/about.js'
+import { commonsView } from './views/commons.js'
 import { failure, missing, refreshSaved } from './views/parts.js'
 
 setLang(document.documentElement.lang)
@@ -34,6 +36,7 @@ const views = {
   person: personView,
   compare: compareView,
   saved: savedView,
+  commons: commonsView,
   about: aboutView,
   missing
 }
@@ -297,6 +300,8 @@ const account = createAccount({
     refreshSaved(document)
   }
 })
+
+app.community = createCommunity(account)
 
 window.history.scrollRestoration = 'manual'
 window.addEventListener('popstate', () => navigate())

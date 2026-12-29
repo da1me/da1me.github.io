@@ -1,42 +1,24 @@
-import { h, fill, typeset } from '../dom.js'
+import { h, fill } from '../dom.js'
 import { t } from '../i18n.js'
 import { fold } from '../text.js'
-import { loadHymnal } from '../data.js'
-import { hymnalLink, hymnLink, readId } from '../links.js'
-import { favouriteButton, accountHint, hymnTitle, whose } from './parts.js'
+import { favouriteButton, accountHint } from './parts.js'
+import { placeOf } from './place.js'
 
 export async function savedView (app) {
-  const { hymnals } = app.index
   const ids = [...new Set([...app.saved.favorites(), ...Object.keys(app.saved.notes())])]
-
-  const items = await Promise.all(ids.map(async id => {
-    const { key, i } = readId(id)
-    const hi = hymnals.findIndex(x => x.k === key)
-    const hymnal = hymnals[hi]
-    // A hymnal that left the site keeps its line, so a note is never lost.
-    if (!hymnal) return { id, hi: hymnals.length, i, title: key, from: '' }
-    if (i < 0) return { id, hi, i, title: hymnal.t, from: whose(hymnal), link: hymnalLink(key) }
-    // A book not yet available offline must not hide the other saved items.
-    let hymn
-    try {
-      hymn = (await loadHymnal(key)).hymns[i]
-    } catch (err) {
-      return { id, hi, i, title: hymnal.t, from: t(navigator.onLine ? 'load.failedNote' : 'load.offlineNote'), link: hymnLink(key, i) }
-    }
-    const n = hymn ? hymn.n : i + 1
-    return { id, hi, i, title: hymnTitle(hymn ? hymn.t : '', n), from: `${hymnal.t}, ${n}`, link: hymnLink(key, i) }
-  }))
-  items.sort((a, b) => a.hi - b.hi || a.i - b.i)
+  const items = await Promise.all(ids.map(async id => ({ id, ...await placeOf(app, id) })))
+  items.sort((a, b) => a.hi - b.hi || a.i - b.i || a.title.localeCompare(b.title, 'pt-BR'))
 
   const row = x => {
     const note = app.saved.note(x.id)
     return h('li', null,
       h('div', { class: 'kept' },
         h('div', null,
-          h(x.link ? 'a' : 'span', { class: 'kept-title', href: x.link, lang: 'pt-BR' }, typeset(x.title)),
-          h('span', { class: 'kept-from', lang: 'pt-BR' }, typeset(x.from))
+          h(x.link ? 'a' : 'span', { class: 'kept-title', href: x.link, lang: 'pt-BR' }, x.title),
+          h('span', { class: 'kept-from', lang: 'pt-BR' }, x.from)
         ),
-        favouriteButton(app, x.id, button => {
+        // People have notes, but no star.
+        x.kind !== 'person' && favouriteButton(app, x.id, button => {
           if (note || app.saved.isFavorite(x.id) || !button.isConnected) return
           const index = [...results.querySelectorAll('.fav')].indexOf(button)
           const focused = document.activeElement === button
@@ -72,8 +54,9 @@ export async function savedView (app) {
     tools.hidden = empty
     fill(results,
       empty && [h('p', { class: 'lead' }, t('saved.empty')), h('a', { class: 'btn btn-main more', href: '#/hinarios' }, t('nav.hymnals'))],
-      section(t('saved.hymns'), matches.filter(x => x.i >= 0)),
-      section(t('saved.hymnals'), matches.filter(x => x.i < 0)))
+      section(t('saved.hymns'), matches.filter(x => x.kind === 'hymn')),
+      section(t('saved.hymnals'), matches.filter(x => x.kind === 'hymnal')),
+      section(t('nav.people'), matches.filter(x => x.kind === 'person')))
   }
   const tools = h('div', { class: 'row saved-filter' }, filter, count)
   show()

@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { parseRoute, wholeKey } from '../src/routes.js'
 import {
-  compareLink, homeLink, hymnalLink, hymnLink, peopleLink, personLink, searchLink, studyLink, topicLink, wordLink, hymnId, readId
+  askLink, compareLink, homeLink, hymnalLink, hymnLink, joinLink, peopleLink, personLink, searchLink, studyLink, topicLink, wordLink,
+  hymnId, personId, readId, wordId
 } from '../src/links.js'
 
 test('every link leads back to what it names', () => {
@@ -30,6 +31,16 @@ test('the pages of the study', () => {
   assert.deepEqual(parseRoute(compareLink()), { name: 'compare', a: '', b: '' })
   assert.equal(parseRoute('#/palavra').name, 'missing')
   assert.equal(parseRoute('#/pessoa').name, 'missing')
+})
+
+test('a request keeps what it is about', () => {
+  assert.deepEqual(parseRoute(joinLink), { name: 'commons', section: undefined, about: '' })
+  assert.equal(parseRoute(`${joinLink}/convite`).section, 'convite')
+  for (const about of [hymnId('o-cruzeiro', 0), 'o-cruzeiro', personId('mestre-irineu'), wordId('coração')]) {
+    assert.equal(parseRoute(askLink(about)).about, about)
+  }
+  assert.equal(wordId('Coração'), 'w.coracao')
+  assert.equal(parseRoute(`${joinLink}/convite/1`).name, 'missing')
 })
 
 test('other addresses', () => {

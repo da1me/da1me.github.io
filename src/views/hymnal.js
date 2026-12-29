@@ -6,9 +6,10 @@ import { forms, isStopWord, themeOf, themeOfEnglish, written } from '../lexicon.
 import { hymnalLink, hymnLink, searchLink, homeLink, compareLink, inOrder } from '../links.js'
 import { strip } from '../charts.js'
 import { hymnList } from './hymnList.js'
+import { notes } from './notes.js'
 import { toLvr } from '../lvr.js'
 import { wordCloud, cloudImage } from '../cloud.js'
-import { favouriteButton, shareButton, notes, missing, hymnTitle, personName, themeMeters, whose } from './parts.js'
+import { favouriteButton, shareButton, missing, hymnTitle, personName, themeMeters, whose } from './parts.js'
 
 /** Every word of the hymnal: how often it is sung and in how many hymns. */
 function countWords (hymns) {

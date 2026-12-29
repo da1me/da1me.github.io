@@ -8,7 +8,7 @@ import { fold, tokens } from '../text.js'
 import { glossOf, written } from '../lexicon.js'
 import { highlight } from '../search.js'
 import { companions, concordance, rhymesWith } from '../stats.js'
-import { hymnLink, hymnId, personLink, searchLink, studyLink } from '../links.js'
+import { askLink, hymnLink, hymnId, personLink, searchLink, studyLink, wordId } from '../links.js'
 import { barList } from '../charts.js'
 import { hymnTitle, wordChip } from './parts.js'
 
@@ -136,7 +136,8 @@ export async function wordView (app, { word: asked }) {
       h('h1', { lang: 'pt-BR', tabindex: '-1' }, written(word)),
       gloss && h('p', { class: 'banner-who' }, gloss),
       h('p', { class: 'banner-facts' }, t('word.facts', { hymns: matches.length, share, hymnals: result.byHymnal.length, people: authors })),
-      h('div', { class: 'row' }, h('a', { class: 'btn btn-moon', href: searchLink(word) }, t('word.read')))
+      h('div', { class: 'row' }, h('a', { class: 'btn btn-moon', href: searchLink(word) }, t('word.read')),
+        h('a', { class: 'btn', href: askLink(wordId(word)) }, t('asks.study')))
     ),
     node: h('div', null,
       h('section', { class: 'band band-soft' }, h('div', { class: 'wrap split word-split' },
