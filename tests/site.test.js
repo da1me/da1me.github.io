@@ -5,7 +5,9 @@ import fs from 'node:fs'
 import { createSearch } from '../src/search.js'
 import { TOPIC_IDS, findTopic } from '../src/topics.js'
 import { wholeKey } from '../src/routes.js'
-import { fold } from '../src/text.js'
+import { fold, cleanText, hymnalKey } from '../src/text.js'
+import { inOrder } from '../src/links.js'
+import { groupLines } from '../src/bars.js'
 
 const built = fs.existsSync('hinos/site/index.json')
 const options = { skip: built ? false : 'run `npm run build` first' }
@@ -16,7 +18,8 @@ const pages = built && index.hymnals.map(x => read(x.k))
 test('every hymnal has its page, with as many hymns as announced', options, () => {
   assert.equal(new Set(index.hymnals.map(x => x.k)).size, index.totals.hymnals)
   index.hymnals.forEach((x, h) => {
-    assert.equal(pages[h].hymns.length, x.n, x.k)
+    assert.equal(pages[h].hymns.filter(hymn => !hymn.gone).length, x.n, x.k)
+    assert.equal(inOrder(pages[h]).length, x.n, x.k)
     assert.match(pages[h].source, /^https:\/\/nossairmandade\.com\//, x.k)
     pages[h].hymns.forEach(hymn => assert.ok(hymn.t || !hymn.pt.length, `${x.k} ${hymn.n} has no title`))
   })
@@ -45,6 +48,35 @@ test('texts are clean, and translations are apart from the originals', options, 
   }))
 })
 
+test('saved favourites and notes still find their hymns', options, () => {
+  // hinos/td.json never changes: what people saved points to its titles and positions.
+  const { hinarios } = JSON.parse(fs.readFileSync('hinos/td.json', 'utf8'))
+  const saved = new Map(hinarios.map(x => [hymnalKey(x), x.hinos]))
+  const corrected = new Set(['Flor em Botão'])
+  index.hymnals.forEach((x, h) => saved.get(x.k).forEach((old, i) => {
+    const now = pages[h].hymns[i]
+    if (fold(old.title) && !corrected.has(now.t)) assert.equal(fold(now.t), fold(cleanText(old.title)), `${x.k} ${i + 1}`)
+  }))
+})
+
+test('every stanza has as many bar marks as lines', options, () => {
+  let barred = 0
+  pages.flatMap(page => page.hymns).forEach(hymn => {
+    [[hymn.pt, hymn.bars], [hymn.en, hymn.enBars]].forEach(([texts, bars]) => {
+      if (!bars) return
+      barred += 1
+      assert.equal(bars.length, texts.length, hymn.t)
+      bars.forEach((marks, k) => {
+        if (!marks) return
+        assert.match(marks, /^p?([0-3]s?)+$/, hymn.t)
+        const lines = JSON.stringify(groupLines(bars, k)).match(/(?<=[[,])\d+(?=[\],])/g).length
+        assert.equal(lines, texts[k].split('\n').length, `${hymn.t}, stanza ${k + 1}`)
+      })
+    })
+  })
+  assert.ok(barred > 2000)
+})
+
 test('the count shown for a word is the count its search finds', options, () => {
   const search = createSearch(read('search'))
   assert.equal(search.size, index.totals.hymns)
@@ -61,8 +93,7 @@ test('every topic has hymns, as many as announced', options, () => {
 })
 
 test('the title alone leads to every hymnal', options, () => {
-  const keys = index.hymnals.map(x => x.k)
-  index.hymnals.forEach(x => assert.equal(wholeKey(keys, fold(x.t).replace(/ /g, '-')), x.k))
+  index.hymnals.forEach(x => assert.equal(wholeKey(index.hymnals, fold(x.t).replace(/ /g, '-')), x.k))
 })
 
 test('the first visit stays light', options, () => {

@@ -108,7 +108,7 @@ async function navigate ({ typing = false, isFirst = false, rebuild = false } = 
   // The last scroll may not have been reported yet when a link is tapped.
   rememberPlace()
   const route = parseRoute(window.location.hash)
-  if (route.key) route.key = wholeKey(app.index.hymnals.map(x => x.k), route.key)
+  if (route.key) route.key = wholeKey(app.index.hymnals, route.key)
   const run = ++latest
   const known = window.history.state && window.history.state.id
   const id = known || `${Date.now().toString(36)}-${run}`

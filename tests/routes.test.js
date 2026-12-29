@@ -32,11 +32,19 @@ test('other addresses', () => {
 })
 
 test('the title alone is enough to find a hymnal', () => {
-  const keys = ['o-cruzeiro-mestre-irineu', 'o-cruzeirinho-padrinho-alfredo', 'nova-era-padrinho-alfredo', 'nova-alianca-padrinho-paulo-roberto']
-  assert.equal(wholeKey(keys, 'o-cruzeiro'), 'o-cruzeiro-mestre-irineu')
-  assert.equal(wholeKey(keys, 'nova-era-padrinho-alfredo'), 'nova-era-padrinho-alfredo')
-  assert.equal(wholeKey(keys, 'nova'), 'nova')
-  assert.equal(wholeKey(keys, 'o-cruzeir'), 'o-cruzeir')
+  const hymnals = [
+    { k: 'o-cruzeiro-mestre-irineu', t: 'O Cruzeiro' },
+    { k: 'o-cruzeirinho-padrinho-alfredo', t: 'O Cruzeirinho' },
+    { k: 'nova-era-padrinho-alfredo', t: 'Nova Era' },
+    { k: 'nova-alianca-padrinho-paulo-roberto', t: 'Nova Aliança' },
+    { k: 'hinario-da-ana-ana', t: 'Folhas da Manhã' }
+  ]
+  assert.equal(wholeKey(hymnals, 'o-cruzeiro'), 'o-cruzeiro-mestre-irineu')
+  assert.equal(wholeKey(hymnals, 'nova-era-padrinho-alfredo'), 'nova-era-padrinho-alfredo')
+  assert.equal(wholeKey(hymnals, 'nova'), 'nova')
+  assert.equal(wholeKey(hymnals, 'o-cruzeir'), 'o-cruzeir')
+  // Renamed since its key was made.
+  assert.equal(wholeKey(hymnals, 'folhas-da-manha'), 'hinario-da-ana-ana')
 })
 
 test('saved items keep the hymnal and the position', () => {

@@ -3,9 +3,10 @@
 [Entre Folhas](https://da1me.github.io/) is a project by the Æterni Anima collective
 for reading, searching and exploring Santo Daime hymns.
 
-The site has 64 hymnals with 2,944 different hymns, 587 of them translated into
-English. The texts come from [Nossa Irmandade](https://nossairmandade.com/), and the
-hymns belong to those who received them.
+The site has 64 hymnals with 2,951 different hymns, 589 of them translated into
+English. The texts come from [Nossa Irmandade](https://nossairmandade.com/) and
+[O Livro da Floresta](https://www.livrodafloresta.com/en/), and the hymns belong to those
+who received them.
 
 It is a static site in plain JavaScript, with no framework and no server of its own.
 
@@ -28,6 +29,7 @@ To try it, open <http://127.0.0.1:8092/> instead.
 | --- | --- |
 | `npm run dev` | Serves the site and rebuilds the code each time a page loads |
 | `npm run build` | Prepares the hymns and the code, as the published site has them |
+| `npm run update` | Brings the hymns up to date, for whoever has the address of the file or a copy of it |
 | `npm test` | Runs the tests. Some of them check the result of `npm run build` |
 | `npx standard` | Checks the code style (`npm run fixme` corrects most of it) |
 
@@ -35,11 +37,14 @@ To try it, open <http://127.0.0.1:8092/> instead.
 
 | Path | What it is |
 | --- | --- |
-| `hinos/td.json` | Every hymn, as copied from Nossa Irmandade (18 MB) |
+| `hinos/livro.json` | The texts, with repetition bars, dedications and authors. Written by `npm run update` |
+| `hinos/td.json` | A copy of Nossa Irmandade from 2024 (18 MB). The translations come from it, and so do a few hymnals |
 | `hinos/sources.json` | The page of each hymnal on Nossa Irmandade |
-| `scripts/buildCorpus.js`, `scripts/analysis.js` | Clean the texts, tell originals from translations, and compare hymns and hymnals. They write `hinos/site/` |
+| `scripts/updateHymns.js`, `scripts/livro.js` | The update: read a newer file and give each hymn its place |
+| `scripts/buildCorpus.js`, `scripts/freshen.js`, `scripts/analysis.js` | Join the two sources, clean the texts, tell originals from translations, and compare hymns and hymnals. They write `hinos/site/` |
 | `src/` | The site's code, one file per page in `src/views/`. It is bundled into `scripts/dist/` |
 | `src/i18n.js` | Every sentence on the site, in Portuguese and English |
+| `src/bars.js`, `src/lvr.js` | The repetition bars, and hymnals as [.lvr files](https://github.com/livrodafloresta/lvr) |
 | `src/topics.js` | The expressions behind each topic and name, such as friendship or the orishas |
 | `src/lexicon.js` | The words of each theme, their meanings in English, and the linking words left out of the counts |
 | `sw.js`, `src/offline.js` | Reading without internet |
@@ -62,17 +67,25 @@ can go blank.
 ## Update the hymns
 
 ```bash
-pip install -r requirements.txt
-make scrape
-cp "hinos/Individual Hinários.json" hinos/td.json
+npm run update              # download a newer version, if there is one
+npm run update -- a.json    # or read a copy already on this computer
 npm run build && npm test
 ```
 
-The scrape reads several thousand pages, so it takes a while.
+The update lists every hymn that is new, changed or gone. Read the list before publishing:
 
-Saved favourites and notes point to a hymnal by its title and person, and to a hymn by
-its position. If one of those changes at the source, what people saved there no longer
-finds its hymn.
+- **"On the site but not in the file"** are hymnals that the update cannot reach. They stay
+  as they were.
+- **"In the file but not on the site"** are hymnals nobody has added here. Ask whoever looks
+  after a hymnal before adding it. It then needs an entry in `hinos/td.json` (person and
+  title, with no hymns) and its page in `hinos/sources.json`.
+
+Saved favourites and notes point to a hymnal by its original title and person, and to a
+hymn by its position. The update keeps both, even when a hymnal is renamed or its hymns
+change order.
+
+The translations were read by `scripts/getHymns.py`
+in 2024. Do not replace `hinos/td.json` with a new reading: the positions come from it.
 
 ## Accounts
 

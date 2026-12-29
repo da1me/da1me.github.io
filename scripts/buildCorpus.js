@@ -1,10 +1,13 @@
 #!/usr/bin/env node
-// Turns the scrape (hinos/td.json) into the small files the site loads:
+// Turns the hymns into the small files the site loads. hinos/livro.json has the texts,
+// brought up to date by updateHymns.js. hinos/td.json, a copy from 2024, has the
+// translations, and a few more hymnals.
 //
 //   hinos/site/index.json      hymnal list, themes and map: loaded first, by every page
 //   hinos/site/<hymnal>.json   the text and analysis of one hymnal
 //   hinos/site/search.json     every hymn in Portuguese, loaded on the first search
 //   hinos/site/search-en.json  the translations, searched too when reading in English
+//   hinos/full.json            everything in one file, offered for research
 import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
@@ -23,6 +26,7 @@ import {
   variety,
   layoutMap
 } from './analysis.js'
+import { freshen, regroup, DETAILS } from './freshen.js'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const target = path.join(root, 'hinos', 'site')
@@ -30,6 +34,7 @@ const read = name => JSON.parse(fs.readFileSync(path.join(root, 'hinos', name), 
 
 const raw = read('td.json')
 const sources = read('sources.json')
+const livro = read('livro.json')
 
 // Hymnals that gather hymns from other hymnals.
 const COMPILATIONS = new Set([
@@ -43,32 +48,50 @@ const COMPILATIONS = new Set([
 // Accents missing or misplaced in the titles of the source.
 const ACCENTS = { Ceu: 'Céu', Cantico: 'Cântico', Hinario: 'Hinário', Froés: 'Fróes' }
 
+// The title of the next hymn sometimes trails the last stanza: "117. Jardim…"
+const isText = s => s.text && !/^\d{1,3}\. ?\S[^\n]*$/.test(s.text)
+
 const allStanzas = []
-const hymnals = raw.hinarios.map(h => ({
-  // The key comes from the original title: saved favourites depend on it.
-  key: hymnalKey(h),
-  title: tidyTitle(h.title.replace(/\p{L}+/gu, word => ACCENTS[word] || word)),
+const hymnals = raw.hinarios.map(h => ({ ...h, key: hymnalKey(h) })).map(h => ({
+  // The key comes from the original title, even if the hymnal was renamed since:
+  // saved favourites depend on it.
+  key: h.key,
+  title: tidyTitle((livro.hymnals[h.key] || { t: h.title }).t
+    .replace(/\p{L}+/gu, word => ACCENTS[word] || word)),
   person: h.person,
-  source: h.url || sources[hymnalKey(h)] || '',
+  source: h.url || sources[h.key] || '',
+  order: (livro.hymnals[h.key] || {}).order,
   hymns: h.hinos.map(hymn => {
     const stanzas = hymn.verses
       .flatMap(v => cleanText(v.text).split(/\n{2,}/).map(text => ({ text, lang: v.lang })))
-      // The title of the next hymn sometimes trails the last stanza: "117. Jardim…"
-      .filter(s => s.text && !/^\d{1,3}\. ?\S[^\n]*$/.test(s.text))
+      .filter(isText)
     allStanzas.push(...stanzas)
     return { n: hymn.index, title: tidyTitle(cleanText(hymn.title)), stanzas }
   })
 }))
 
+// The up-to-date texts take part in telling the languages apart.
+Object.values(livro.hymnals).forEach(book => book.hymns.forEach(hymn => {
+  hymn.stanzas = (hymn.w || []).map(([text, bars]) => ({ text: cleanText(text), bars, lang: 'pt' })).filter(isText)
+  allStanzas.push(...hymn.stanzas)
+}))
 scoreLanguages(allStanzas)
 
 const firstLine = hymn => (hymn.pt[0] || hymn.en[0] || '').split('\n')[0].replace(/[\s,.;:]+$/, '')
 
-hymnals.forEach(h => h.hymns.forEach(x => {
-  Object.assign(x, splitLanguages(x.stanzas))
-  x.untitled = !x.title
-  if (x.untitled) x.title = firstLine(x)
-}))
+hymnals.forEach(h => {
+  h.hymns.forEach(x => {
+    const { pt, en } = splitLanguages(x.stanzas)
+    x.pt = pt.map(s => s.text)
+    x.en = en.map(s => s.text)
+  })
+  const book = livro.hymnals[h.key]
+  if (book) h.hymns = book.hymns.map((now, i) => freshen(h.hymns[i], now))
+  h.hymns.forEach(x => {
+    x.untitled = !x.title
+    if (x.untitled) x.title = firstLine(x)
+  })
+})
 
 const shown = hymnals.filter(h => h.hymns.some(x => x.pt.length))
 const hymns = shown.flatMap((h, hi) => h.hymns.map((x, i) =>
@@ -82,9 +105,11 @@ relateHymns(hymns, COMPILATIONS)
 // Where one copy of a hymn is translated, the other copies can be read in English too.
 hymns.forEach(x => {
   if (x.en.length || !x.same) return
-  const donor = x.same.map(j => hymns[j])
-    .find(y => y.en.length === y.pt.length && y.pt.length === x.pt.length)
-  if (donor) x.en = donor.en
+  const [found] = x.same.map(j => hymns[j])
+    .filter(y => y.en.length && y.en.length === y.pt.length)
+    .map(y => y.pt.length === x.pt.length ? y.en : regroup(y.pt, x.pt, y.en))
+    .filter(Boolean)
+  if (found) x.en = found
 })
 
 distinctiveWords(shown)
@@ -119,6 +144,7 @@ const searchData = shown.map(h => h.hymns.map(x => {
   const identical = sameAs && hymns[x.mainIndex].key === x.key
   // A refrain is stored once; repeating it would not change what is found.
   const text = identical ? '' : [...new Set(x.pt)].join('\n\n')
+  if (x.gone) return ['', '', '']
   return sameAs ? [x.n, x.title, text, sameAs] : [x.n, x.title, text]
 }))
 
@@ -148,7 +174,7 @@ const index = {
     k: h.key,
     t: h.title,
     p: h.person,
-    n: h.hymns.length,
+    n: h.hymns.filter(x => !x.gone).length,
     // How many can be read in English; left out when none can.
     e: h.hymns.filter(x => x.en.length && x.pt.length).length || undefined,
     w: h.distinctive.slice(0, 3).map(([w]) => w)
@@ -194,10 +220,15 @@ shown.forEach((h, hi) => {
     themes: themeShares(h.hymns),
     apart: h.distinctive.map(([w, n, z]) => [w, n, round(z, 1)]),
     near: near[hi].slice(0, 4).map(([j, p]) => [j, p.shared]),
+    // The positions in the order to show them, when it is not 0, 1, 2…
+    order: h.order,
     hymns: h.hymns.map(x => {
       const out = { n: x.n, t: x.title, pt: x.pt }
       if (x.untitled) out.untitled = true
+      if (x.gone) out.gone = true
       if (x.en.length) out.en = x.en
+      // Bars, author, dedication, rhythm, number at Nossa Irmandade: see freshen.js.
+      DETAILS.forEach(name => { if (x[name]) out[name] = x[name] })
       if (x.same && x.same.length) out.same = x.same.map(place)
       if (x.related.length) out.related = x.related.map(r => [...place(r.to), r.shared])
       return out
@@ -206,7 +237,7 @@ shown.forEach((h, hi) => {
 })
 everything += write('search.json', searchData)
 everything += write('search-en.json', shown.map(h => h.hymns.map(x =>
-  x.en.length && x.main ? [x.n, x.title, [...new Set(x.en)].join('\n\n')] : [x.n, x.title, '']
+  x.en.length && x.main ? [x.n, x.title, [...new Set(x.en)].join('\n\n')] : [x.gone ? '' : x.n, x.gone ? '' : x.title, '']
 )))
 
 // Shown as progress while the search loads, and before keeping everything offline.
@@ -219,10 +250,32 @@ index.sizes = {
 index.version = hash(JSON.stringify(index) + everything).toString(36)
 write('index.json', index)
 
+// The same shape as td.json, so what was made for that file still works.
+const verses = (list, bars, lang) => list.map((text, i) => ({ text, lang, bars: (bars && bars[i]) || undefined }))
+const full = JSON.stringify({
+  title: 'Entre Folhas',
+  hinarios: shown.map(h => ({
+    person: h.person,
+    title: h.title,
+    url: h.source,
+    hinos: (h.order || h.hymns.map((_, i) => i)).map(i => h.hymns[i]).map(x => ({
+      index: x.n,
+      title: x.untitled ? '' : x.title,
+      id: x.id,
+      person: x.by,
+      dedication: x.to,
+      notation: x.form,
+      verses: [...verses(x.pt, x.bars, 'pt'), ...verses(x.en, x.enBars, 'en')]
+    }))
+  }))
+})
+fs.writeFileSync(path.join(root, 'hinos', 'full.json'), full)
+
 const kb = n => `${Math.round(n / 1024)} KB`
 const perHymnal = shown.map(h => sizes[`${h.key}.json`])
 console.log(
   `${shown.length} hymnals, ${main.length} distinct hymns, ${index.totals.translated} translated\n` +
   `index ${kb(sizes['index.json'])} · search ${kb(sizes['search.json'])} · ` +
-  `hymnals ${kb(Math.min(...perHymnal))} to ${kb(Math.max(...perHymnal))}`
+  `hymnals ${kb(Math.min(...perHymnal))} to ${kb(Math.max(...perHymnal))} · ` +
+  `all in one ${kb(Buffer.byteLength(full))}`
 )

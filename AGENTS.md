@@ -4,14 +4,19 @@
 
 ## Generated files
 
-`scripts/dist/` (from `src/`) and `hinos/site/` (from `hinos/td.json`) are generated and
-git-ignored. Never edit them by hand. Run `make b` to rebuild both after changing
-anything in `src/`, `scripts/` or `hinos/td.json`.
+`scripts/dist/` (from `src/`), and `hinos/site/` and `hinos/full.json` (from
+`hinos/livro.json` and `hinos/td.json`), are generated and git-ignored. Never edit them by
+hand. Run `make b` to rebuild them after changing anything in `src/`, `scripts/` or
+`hinos/`. `hinos/livro.json` is written by `npm run update`: do not edit it either.
 
 ## Rules that are easy to break
 
 - `hymnalKey` in `src/text.js` and the position of a hymn in its hymnal identify
-  people's saved favourites and notes. Do not change how either is made.
+  people's saved favourites and notes. Do not change how either is made. A new hymn goes
+  after the others in `hinos/livro.json`, one that left keeps its place, and `order` says
+  how to show them.
+- Leave the hymnals in `hinos/td.json` as they are. It has the only copy of the
+  translations, and the first positions come from it.
 - `src/text.js`, `src/lexicon.js`, `src/search.js` and `src/topics.js` run both in the
   build and in the browser, so the numbers on the site match the lists they open. Keep
   them free of browser and Node APIs.

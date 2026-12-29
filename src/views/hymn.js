@@ -1,7 +1,8 @@
 import { h, fill, icon, store, typeset, marked } from '../dom.js'
 import { t, getLang } from '../i18n.js'
 import { loadHymnal } from '../data.js'
-import { hymnalLink, hymnLink, hymnId } from '../links.js'
+import { hymnalLink, hymnLink, hymnId, inOrder } from '../links.js'
+import { groupLines, mostBars } from '../bars.js'
 import { favouriteButton, shareButton, notes, missing, hymnTitle } from './parts.js'
 import { jumpButton } from './hymnList.js'
 import { autoScroll } from './scroll.js'
@@ -34,6 +35,25 @@ function sizeButtons (sheet) {
   return [smaller, larger]
 }
 
+/** Split the pieces of a stanza, some of them marked, into its lines. */
+function linesOf (pieces) {
+  const lines = [[]]
+  pieces.forEach(([text, on]) => text.split('\n').forEach((part, i) => {
+    if (i) lines.push([])
+    if (part) lines[lines.length - 1].push([part, on])
+  }))
+  return lines
+}
+
+/** A stanza with the bars that tell which lines are repeated. */
+function barred (pieces, groups, attributes) {
+  const lines = linesOf(pieces)
+  const draw = part => typeof part === 'number'
+    ? h('span', { class: 'verse' }, marked(lines[part]))
+    : h('span', { class: part.joined ? 'rep is-joined' : 'rep', role: 'group', 'aria-label': t('hymn.repeats'), vars: { '--deep': part.deep } }, part.parts.map(draw))
+  return h('p', attributes, groups.map(draw))
+}
+
 export async function hymnView (app, { key, at }) {
   const hi = app.index.hymnals.findIndex(x => x.k === key)
   const hymnal = app.index.hymnals[hi]
@@ -49,25 +69,37 @@ export async function hymnView (app, { key, at }) {
   const hasEn = Boolean(hymn.en && hymn.en.length)
   const paired = hasPt && hasEn && hymn.pt.length === hymn.en.length
   const found = app.found && app.found.id === hymnId(key, i) ? app.found : null
-  const verse = (text, lang) => h('p', { class: 'stanza', lang },
-    found && found.lang === lang ? marked(found.mark(typeset(text))) : typeset(text))
+  /** Stanza `k` in Portuguese or English. `alone`: with only its own language above it. */
+  const verse = (lang, k, alone) => {
+    const english = lang === 'en'
+    const text = typeset((english ? hymn.en : hymn.pt)[k])
+    const bars = english ? hymn.enBars : hymn.bars
+    const pieces = found && found.lang === lang ? found.mark(text) : [[text, false]]
+    if (!bars) return h('p', { class: 'stanza', lang }, marked(pieces))
+    const attributes = { class: 'stanza is-barred', lang, vars: { '--bars': mostBars(bars) } }
+    // A bar cannot come down from the stanza before if a translation is in between.
+    const groups = bars[k] ? groupLines(alone ? bars : bars.map(x => x.replace('p', '')), k) : null
+    return groups ? barred(pieces, groups, attributes) : h('p', attributes, marked(pieces))
+  }
 
+  const barsNote = (hymn.bars || hymn.enBars) && h('span', null, t('hymn.barsNote'))
   const sheet = h('div', { class: 'sheet' })
   const versions = h('div', { class: 'seg', role: 'group', 'aria-label': t('hymn.version') })
 
   function show (mode) {
     sheet.dataset.mode = mode
     versions.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)))
+    if (barsNote) barsNote.hidden = !(mode === 'en' ? hymn.enBars : mode === 'pt' ? hymn.bars : true)
     if (mode !== 'both') {
       const list = mode === 'en' ? hymn.en : hymn.pt
-      fill(sheet, list.map(s => verse(s, mode === 'en' ? 'en' : 'pt-BR')))
+      fill(sheet, list.map((_, k) => verse(mode === 'en' ? 'en' : 'pt-BR', k, true)))
     } else if (paired) {
-      fill(sheet, hymn.pt.map((s, k) => h('div', { class: 'pairing' }, verse(s, 'pt-BR'), verse(hymn.en[k], 'en'))))
+      fill(sheet, hymn.pt.map((_, k) => h('div', { class: 'pairing' }, verse('pt-BR', k), verse('en', k))))
     } else {
       // The two versions break their stanzas differently, so set them whole.
       fill(sheet, h('div', { class: 'pairing' },
-        h('div', null, hymn.pt.map(s => verse(s, 'pt-BR'))),
-        h('div', null, hymn.en.map(s => verse(s, 'en')))))
+        h('div', null, hymn.pt.map((_, k) => verse('pt-BR', k, true))),
+        h('div', null, hymn.en.map((_, k) => verse('en', k, true)))))
     }
   }
 
@@ -96,8 +128,7 @@ export async function hymnView (app, { key, at }) {
     show('en')
     sheet.prepend(h('p', { class: 'small' }, t('hymn.englishOnly')))
   } else {
-    sheet.append(h('p', null, t('hymn.missing'), ' ',
-      data.source && h('a', { href: data.source, rel: 'noopener' }, t('hymnal.source'))))
+    sheet.append(h('p', null, t(hymn.gone ? 'hymn.gone' : 'hymn.missing')))
   }
 
   const turn = (to, name, side) => {
@@ -111,10 +142,16 @@ export async function hymnView (app, { key, at }) {
   }
 
   const place = ([h2, i2, n, name]) => ({ to: app.index.hymnals[h2], link: hymnLink(app.index.hymnals[h2].k, i2), n, name })
+  const order = inOrder(data)
+  const here = order.indexOf(i)
+  const before = order[here - 1]
+  const after = here < 0 ? undefined : order[here + 1]
+  const page = hymn.id && !hymn.gone ? `https://nossairmandade.com/hymn/${hymn.id}` : data.source
+  const details = [hymn.form && t('hymn.form', hymn.form), hymn.to && t('hymn.to', hymn.to)].filter(Boolean).join(' · ')
   const turns = h('nav', { class: 'turns', 'aria-label': hymnal.t },
-    turn(i - 1, 'hymn.prev', 'prev'),
-    jumpButton(hymnal, data.hymns, i),
-    turn(i + 1, 'hymn.next', 'next'))
+    turn(before, 'hymn.prev', 'prev'),
+    here >= 0 && jumpButton(hymnal, data, i),
+    turn(after, 'hymn.next', 'next'))
   const scroll = autoScroll(sheet, turns)
 
   return {
@@ -124,13 +161,14 @@ export async function hymnView (app, { key, at }) {
       scroll.attach()
     },
     detach: scroll.detach,
-    keys: { ArrowLeft: i > 0 && hymnLink(key, i - 1), ArrowRight: i + 1 < data.hymns.length && hymnLink(key, i + 1) },
+    keys: { ArrowLeft: before !== undefined && hymnLink(key, before), ArrowRight: after !== undefined && hymnLink(key, after) },
     banner: h('div', { class: 'wrap banner banner-slim' },
       h('p', { class: 'crumbs' }, h('a', { href: hymnalLink(key), lang: 'pt-BR' }, icon('left', 18), typeset(hymnal.t)))),
     node: h('article', { class: 'wrap hymn' },
       h('header', { class: 'hymn-head' },
-        h('p', { class: 'hymn-from' }, h('span', { class: 'paper' }, `${typeset(hymnal.t)}, `), `${hymn.n} · ${hymnal.p}`),
+        h('p', { class: 'hymn-from' }, h('span', { class: 'paper' }, `${typeset(hymnal.t)}, `), `${hymn.n} · ${hymn.by || hymnal.p}`),
         h('h1', { lang: 'pt-BR', tabindex: '-1' }, title),
+        details && h('p', { class: 'hymn-details' }, details),
         h('div', { class: 'row hymn-tools' },
           hasPt && hasEn && versions,
           (hasPt || hasEn) && h('div', { class: 'row tight' }, sizeButtons(sheet)),
@@ -140,7 +178,9 @@ export async function hymnView (app, { key, at }) {
           (hasPt || hasEn) && h('button', { class: 'icon-btn print', type: 'button', title: t('hymn.print'), 'aria-label': t('hymn.print'), onclick: () => window.print() }, icon('print'))
         )
       ),
-      sheet, turns,
+      h('div', null, sheet,
+        h('p', { class: 'small hymn-source' }, barsNote, page && h('a', { href: page, rel: 'noopener' }, t(hymn.audio ? 'hymn.listen' : 'hymnal.source'), icon('out', 16)))),
+      turns,
       h('div', { class: 'pair after' },
         (hymn.same || hymn.related) && h('div', { class: 'stack' },
           hymn.same && h('section', null, h('h2', null, t('hymn.same')),

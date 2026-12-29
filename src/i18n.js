@@ -3,6 +3,20 @@
 
 const plural = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`
 
+// How a hymn is danced or sung, as the hymnals write it.
+const FORMS = {
+  valsa: 'waltz',
+  marcha: 'march',
+  'marcha lenta': 'slow march',
+  mazurca: 'mazurka',
+  perfilado: 'standing in rows',
+  confissão: 'confession',
+  'não baila': 'no dancing',
+  'sem instrumento': 'without instruments',
+  'sem instrumentos': 'without instruments',
+  'sem maracás e sem bailado': 'without maracas or dancing'
+}
+
 export const STRINGS = {
   pt: {
     title: 'Hinos do Santo Daime',
@@ -127,6 +141,8 @@ export const STRINGS = {
     'hymnal.none': 'Nenhum hino com esse número ou título.',
     'hymnal.noText': 'sem letra',
     'hymnal.words': 'Palavras deste hinário',
+    'hymnal.lvr': 'Baixar em .lvr',
+    'hymnal.lvrNote': 'Para abrir no aplicativo [O Livro da Floresta](https://www.livrodafloresta.com/), que funciona sem internet, ou no [editor de hinários](https://www.livrodafloresta.com/pt/editor/).',
     'cloud.apart': 'O que o distingue',
     'cloud.common': 'As mais presentes',
     'cloud.apartNote': 'Aparecem aqui bem mais do que nos outros hinários.',
@@ -159,6 +175,12 @@ export const STRINGS = {
 
     'hymn.untitled': n => `Hino ${n}`,
     'hymn.missing': 'A letra deste hino não está disponível aqui.',
+    'hymn.gone': 'Este hino não faz mais parte deste hinário no Nossa Irmandade.',
+    'hymn.listen': 'Ouvir no Nossa Irmandade',
+    'hymn.repeats': 'Repete',
+    'hymn.barsNote': 'Os traços marcam os versos que se repetem.',
+    'hymn.form': form => form.replace(/ - /g, ' · ').replace(/(\d)x/g, '$1×'),
+    'hymn.to': to => `ofertado ${/^(aos|à) /.test(to) ? to : `a ${to}`}`,
     'hymn.englishOnly': 'Só há a versão em inglês deste hino.',
     'hymn.noEnglish': 'Este hino ainda não tem tradução aqui.',
     'hymn.machine': 'Tradução automática do Google',
@@ -263,7 +285,7 @@ export const STRINGS = {
     'missing.home': 'Ir para o início',
 
     'foot.project': 'Um projeto do coletivo Æterni Anima',
-    'foot.credit': 'Letras do Nossa Irmandade. Os hinos pertencem a quem os recebeu.',
+    'foot.credit': 'Letras do Nossa Irmandade e de O Livro da Floresta. Os hinos pertencem a quem os recebeu.',
     'foot.about': 'Sobre este site',
     'foot.code': 'Código no GitHub',
 
@@ -274,8 +296,12 @@ export const STRINGS = {
         `Aqui você encontra ${num(hymns)} hinos do Santo Daime em ${num(hymnals)} hinários de ${num(people)} pessoas. Busque um hino por um verso que ficou na memória ou descubra quais palavras aproximam um hinário de outro.`
       ]],
       ['De onde vêm as letras', [
-        'As letras e as traduções foram copiadas do [Nossa Irmandade](https://nossairmandade.com/) no início de 2024. O site deles tem também gravações de muitos hinos, e cada hinário aqui leva à página original.',
-        'Os hinos pertencem a quem os recebeu e às suas irmandades.'
+        'As letras vêm do [Nossa Irmandade](https://nossairmandade.com/) e de [O Livro da Floresta](https://www.livrodafloresta.com/). As traduções são de uma cópia do Nossa Irmandade feita em 2024.',
+        'Cada página leva ao Nossa Irmandade, que tem gravações de muitos hinos.',
+        'Os hinos pertencem a quem os recebeu e às suas irmandades. Você cuida de um hinário e quer corrigi-lo ou retirá-lo daqui? [Fale conosco](https://github.com/da1me/da1me.github.io/issues).'
+      ]],
+      ['Como ler', [
+        'Os traços ao lado dos versos marcam o que se repete, como nos hinários impressos. Um traço dentro de outro é uma repetição dentro da repetição.'
       ]],
       ['Como os números são feitos', [
         '**Contagem.** Quando um hino está em mais de um hinário, ele conta uma vez só no total. As traduções não entram na contagem de palavras.',
@@ -295,7 +321,8 @@ export const STRINGS = {
         'Os hinários que você já abriu continuam abrindo sem conexão. Para levar todos, use o botão [no fim da lista de hinários](#/hinarios).'
       ]],
       ['Para pesquisa', [
-        'Em cada hinário há uma tabela com todas as palavras. O conjunto completo está em [um arquivo JSON de 18 MB](https://da1me.github.io/hinos/td.json), e o código que faz as contas está [no GitHub](https://github.com/da1me/da1me.github.io).'
+        'Em cada hinário há uma tabela com todas as palavras. O conjunto completo está em [um arquivo JSON de 2,5 MB](https://da1me.github.io/hinos/td.json), e o código que faz as contas está [no GitHub](https://github.com/da1me/da1me.github.io).',
+        'Cada hinário também pode ser baixado em .lvr, o [formato aberto](https://github.com/livrodafloresta/lvr) de O Livro da Floresta.'
       ]]
     ]
   },
@@ -423,6 +450,8 @@ export const STRINGS = {
     'hymnal.none': 'No hymn with that number or title.',
     'hymnal.noText': 'no text',
     'hymnal.words': 'Words of this hymnal',
+    'hymnal.lvr': 'Download as .lvr',
+    'hymnal.lvrNote': 'To open in the app [O Livro da Floresta](https://www.livrodafloresta.com/en/), which works offline, or in the [hymnal editor](https://www.livrodafloresta.com/en/editor/).',
     'cloud.apart': 'What sets it apart',
     'cloud.common': 'Most present',
     'cloud.apartNote': 'These appear here far more than in the other hymnals.',
@@ -455,6 +484,12 @@ export const STRINGS = {
 
     'hymn.untitled': n => `Hymn ${n}`,
     'hymn.missing': 'The text of this hymn is not available here.',
+    'hymn.gone': 'This hymn is no longer in this hymnal on Nossa Irmandade.',
+    'hymn.listen': 'Listen on Nossa Irmandade',
+    'hymn.repeats': 'Repeat',
+    'hymn.barsNote': 'The bars mark the lines that are repeated.',
+    'hymn.form': form => form.split(' - ').map(x => FORMS[x] || x).join(' · ').replace(/(\d)x/g, '$1×'),
+    'hymn.to': to => `offered to ${to.replace(/^aos /, '').replace(/^à memória de /, 'the memory of ')}`,
     'hymn.englishOnly': 'Only the English version of this hymn is available.',
     'hymn.noEnglish': 'This hymn has no translation here yet.',
     'hymn.machine': 'Google’s machine translation',
@@ -559,7 +594,7 @@ export const STRINGS = {
     'missing.home': 'Go to the start',
 
     'foot.project': 'A project by the Æterni Anima collective',
-    'foot.credit': 'Texts from Nossa Irmandade. The hymns belong to those who received them.',
+    'foot.credit': 'Texts from Nossa Irmandade and O Livro da Floresta. The hymns belong to those who received them.',
     'foot.about': 'About this site',
     'foot.code': 'Code on GitHub',
 
@@ -570,8 +605,12 @@ export const STRINGS = {
         `The collection brings together ${num(hymns)} Santo Daime hymns from ${num(hymnals)} hymnals by ${num(people)} people. Search for a line you remember or discover which words connect one hymnal to another.`
       ]],
       ['Where the texts come from', [
-        'The texts and translations were copied from [Nossa Irmandade](https://nossairmandade.com/) in early 2024. Their site also has recordings of many hymns, and every hymnal here links to its original page.',
-        'The hymns belong to those who received them and to their communities.'
+        'The texts come from [Nossa Irmandade](https://nossairmandade.com/) and [O Livro da Floresta](https://www.livrodafloresta.com/en/). The translations are from a copy of Nossa Irmandade made in 2024.',
+        'Every page links to Nossa Irmandade, which has recordings of many hymns.',
+        'The hymns belong to those who received them and to their communities. Do you look after a hymnal, and want it corrected or taken down? [Write to us](https://github.com/da1me/da1me.github.io/issues).'
+      ]],
+      ['How to read', [
+        'The bars beside the lines mark what is repeated, as in printed hymnals. A bar inside another is a repeat within the repeat.'
       ]],
       ['How the numbers are made', [
         '**Counting.** When a hymn is in more than one hymnal, it counts only once in the total. Translations are left out of the word counts.',
@@ -591,7 +630,8 @@ export const STRINGS = {
         'The hymnals you have already opened still open without a connection. To take them all with you, use the button [at the end of the list of hymnals](#/hinarios).'
       ]],
       ['For research', [
-        'Each hymnal has a table of all its words. The full collection is [an 18 MB JSON file](https://da1me.github.io/hinos/td.json), and the code behind the numbers is [on GitHub](https://github.com/da1me/da1me.github.io).'
+        'Each hymnal has a table of all its words. The full collection is [a 2.5 MB JSON file](https://da1me.github.io/hinos/td.json), and the code behind the numbers is [on GitHub](https://github.com/da1me/da1me.github.io).',
+        'Each hymnal can also be downloaded as .lvr, the [open format](https://github.com/livrodafloresta/lvr) of O Livro da Floresta.'
       ]]
     ]
   }

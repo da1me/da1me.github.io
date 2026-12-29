@@ -40,7 +40,7 @@ jobs:
           mkdir -p _site/scripts && cp -r scripts/dist _site/scripts/
           mkdir -p _site/hinos
           cp -r hinos/site _site/hinos/
-          cp hinos/td.json _site/hinos/ # offered for research on the About page
+          cp hinos/full.json _site/hinos/td.json # offered for research on the About page
 
       # 6  Upload the static site as a Pages artefact
       - uses: actions/upload-pages-artifact@v5

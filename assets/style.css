@@ -1740,6 +1740,65 @@ body:not([data-view='home']):not([data-view='search']) .hero,
   margin-top: 1.25rem;
 }
 
+/* Repetition bars stand left of the text, the outer ones farther, as on paper. */
+.is-barred {
+  --step: 0.55em;
+  padding-left: calc(var(--bars) * var(--step));
+}
+
+.verse,
+.rep {
+  display: block;
+}
+
+.rep {
+  position: relative;
+}
+
+.rep::before {
+  content: '';
+  position: absolute;
+  top: 0.22em;
+  bottom: 0.22em;
+  left: calc(var(--deep) * var(--step) * -1);
+  border-left: 2px solid var(--gold);
+}
+
+/* The same bar as in the stanza before, so it crosses the space between them. */
+.rep.is-joined::before {
+  top: -1.72em;
+}
+
+.hymn-details {
+  margin-top: 0.35rem;
+  color: var(--ink-2);
+}
+
+.hymn-details::first-letter {
+  text-transform: uppercase;
+}
+
+.hymn-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin: -1rem 0 2.25rem;
+}
+
+.hymn-source a {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.take {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1rem;
+  align-items: center;
+  margin-top: 1.75rem;
+}
+
 .pairing {
   display: grid;
   gap: 0.5rem 2.5rem;
@@ -2544,8 +2603,13 @@ body:not([data-view='home']):not([data-view='search']) .hero,
     background: none;
   }
 
+  .rep::before {
+    border-color: currentcolor;
+  }
+
   .night,
   .hymn-tools,
+  .hymn-source,
   .turns,
   .after,
   .notes,

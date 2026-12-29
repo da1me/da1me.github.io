@@ -65,9 +65,8 @@ export function splitLanguages (stanzas) {
     if (right - left + bonus > best.value) best = { value: right - left + bonus, at, ptFirst: false }
   }
 
-  const text = s => s.text
-  const first = stanzas.slice(0, best.at).map(text)
-  const second = stanzas.slice(best.at).map(text)
+  const first = stanzas.slice(0, best.at)
+  const second = stanzas.slice(best.at)
   return best.ptFirst ? { pt: first, en: second } : { pt: second, en: first }
 }
 

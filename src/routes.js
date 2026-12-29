@@ -1,14 +1,17 @@
+import { fold } from './text.js'
+
 // Reads the address after "#". Addresses are in Portuguese, like the hymns.
 const SECTIONS = ['hinarios', 'assuntos', 'palavras', 'constelacao']
 
 /**
  * The hymnal meant by an address: "o-cruzeiro" is enough for
- * "o-cruzeiro-mestre-irineu", as long as no other hymnal starts that way.
+ * "o-cruzeiro-mestre-irineu", as long as no other hymnal starts that way. A hymnal that
+ * was renamed keeps its key, and its new title leads to it too.
  */
-export function wholeKey (keys, key) {
-  if (keys.includes(key)) return key
-  const starting = keys.filter(k => k.startsWith(`${key}-`))
-  return starting.length === 1 ? starting[0] : key
+export function wholeKey (hymnals, key) {
+  if (hymnals.some(x => x.k === key)) return key
+  const meant = hymnals.filter(x => x.k.startsWith(`${key}-`) || fold(x.t).replace(/ /g, '-') === key)
+  return meant.length === 1 ? meant[0].k : key
 }
 
 export function parseRoute (hash) {

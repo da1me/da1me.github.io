@@ -10,6 +10,7 @@
     "build:corpus": "node scripts/buildCorpus.js",
     "build:js": "rm -rf scripts/dist && npx esbuild src/index.js --bundle --splitting --format=esm --outdir=scripts/dist --minify --target=es2019 --log-level=warning",
     "test": "node --test tests/*.test.js",
+    "update": "node scripts/updateHymns.js",
     "dev": "(test -d hinos/site || npm run build:corpus) && node app.js",
     "fixme": "standard --fix"
   },

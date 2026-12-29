@@ -1,10 +1,11 @@
-import { h, fill, icon, download, fullscreenButton, toast, typeset } from '../dom.js'
+import { h, fill, icon, download, fullscreenButton, rich, toast, typeset } from '../dom.js'
 import { t, num, getLang } from '../i18n.js'
 import { loadHymnal } from '../data.js'
 import { fold, words } from '../text.js'
 import { forms, isStopWord, themeOf } from '../lexicon.js'
-import { hymnalLink, hymnLink, searchLink, homeLink } from '../links.js'
+import { hymnalLink, hymnLink, searchLink, homeLink, inOrder } from '../links.js'
 import { hymnList } from './hymnList.js'
+import { toLvr } from '../lvr.js'
 import { wordCloud, cloudImage } from '../cloud.js'
 import { favouriteButton, shareButton, notes, missing } from './parts.js'
 
@@ -61,6 +62,18 @@ function csv (list) {
   return new Blob([`\ufeff${rows.map(r => r.map(quote).join(between)).join('\r\n')}`], { type: 'text/csv;charset=utf-8' })
 }
 
+/** What downloads of this hymnal are called. */
+const fileName = hymnal => fold(hymnal.t).replace(/ /g, '-')
+
+/** The hymnal as a file for O Livro da Floresta, which shows and prints it. */
+const lvrFile = (hymnal, data) => h('p', { class: 'small take' },
+  h('button', {
+    class: 'btn',
+    type: 'button',
+    onclick: () => download(new Blob([JSON.stringify(toLvr(hymnal, data), null, 2)], { type: 'application/json' }), `${fileName(hymnal)}.lvr`)
+  }, icon('keep'), t('hymnal.lvr')),
+  h('span', null, rich(t('hymnal.lvrNote'))))
+
 function cloudSection (key, hymnal, data) {
   const counted = countWords(data.hymns)
   const enough = data.apart.length >= 12
@@ -95,7 +108,7 @@ function cloudSection (key, hymnal, data) {
     tabs.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === state.mode)))
   }
 
-  const file = fold(hymnal.t).replace(/ /g, '-')
+  const file = fileName(hymnal)
   const saveImage = async () => {
     const css = window.getComputedStyle(holder)
     const color = name => css.getPropertyValue(name).trim()
@@ -201,14 +214,14 @@ export async function hymnalView (app, { key }) {
       h('p', { class: 'banner-who' }, hymnal.p),
       h('p', { class: 'banner-facts' }, t('count.hymns', hymnal.n), translated > 0 && `, ${translated === hymnal.n ? t('count.allTranslated') : t('count.translated', translated)}`),
       h('div', { class: 'row' },
-        h('a', { class: 'btn btn-moon', href: hymnLink(key, 0) }, t('hymnal.start')),
+        h('a', { class: 'btn btn-moon', href: hymnLink(key, inOrder(data)[0]) }, t('hymnal.start')),
         favouriteButton(app, key),
         shareButton(`${hymnal.t} · ${hymnal.p}`),
         data.source && h('a', { class: 'btn', href: data.source, rel: 'noopener' }, t('hymnal.source'), icon('out', 16))
       )
     ),
     node: h('div', null,
-      hymnList(key, data.hymns),
+      hymnList(key, data, lvrFile(hymnal, data)),
       h('section', { class: 'band band-soft', id: 'palavras' }, h('div', { class: 'wrap' },
         h('div', { class: 'head' }, h('h2', null, t('hymnal.words'))),
         h('div', { class: 'split' }, cloudSection(key, hymnal, data), h('div', { class: 'stack' }, themeCard(app, data), nearCard(app, data)))

@@ -2,14 +2,16 @@
 import { h, icon } from '../dom.js'
 import { t, getLang } from '../i18n.js'
 import { findHymns } from '../search.js'
-import { hymnLink, searchLink } from '../links.js'
+import { hymnLink, searchLink, inOrder } from '../links.js'
 import { hymnTitle } from './parts.js'
 
-function contents (key, hymns, current = -1) {
+function contents (key, data, current = -1) {
   const compact = current >= 0
+  const order = inOrder(data)
+  const hymns = order.map(i => data.hymns[i])
   const mixed = hymns.some(x => x.en && x.pt.length) && hymns.some(x => !x.en || !x.pt.length)
   const rows = hymns.map((x, i) => h('li', null,
-    h('a', { class: 'line', href: hymnLink(key, i), 'aria-current': i === current && 'page' },
+    h('a', { class: 'line', href: hymnLink(key, order[i]), 'aria-current': order[i] === current && 'page' },
       h('span', { class: 'line-n' }, x.n),
       h('span', { lang: 'pt-BR' }, hymnTitle(x.t, x.n)),
       !x.pt.length && !x.en && h('small', null, t('hymnal.noText')),
@@ -81,21 +83,22 @@ function contents (key, hymns, current = -1) {
   return { controls, list, none, more, filter }
 }
 
-export function hymnList (key, hymns) {
-  const { controls, list, none, more } = contents(key, hymns)
+export function hymnList (key, data, after) {
+  const { controls, list, none, more } = contents(key, data)
   return h('section', { class: 'band', id: 'hinos' }, h('div', { class: 'wrap' },
     h('div', { class: 'head' }, h('h2', null, t('hymnal.hymns')), controls),
-    list, none, more
+    list, none, more, after
   ))
 }
 
 /** Open on the current hymn, even in a hymnal with repeated numbers. */
-export function jumpButton (hymnal, hymns, current) {
-  const position = t('hymn.of', { at: current + 1, total: hymns.length })
+export function jumpButton (hymnal, data, current) {
+  const order = inOrder(data)
+  const position = t('hymn.of', { at: order.indexOf(current) + 1, total: order.length })
   const label = t('hymn.jump')
 
   function open () {
-    const { controls, list, none, filter } = contents(hymnal.k, hymns, current)
+    const { controls, list, none, filter } = contents(hymnal.k, data, current)
     const close = () => dialog.close()
     const dialog = h('dialog', {
       class: 'dialog jump',
