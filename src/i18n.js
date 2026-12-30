@@ -617,6 +617,7 @@ export const STRINGS = {
     'foot.project': 'Um projeto do coletivo Æterni Anima',
     'foot.credit': 'Letras do Nossa Irmandade e de O Livro da Floresta. Os hinos pertencem a quem os recebeu.',
     'foot.about': 'Sobre este site',
+    'foot.livro': 'https://www.livrodafloresta.com/',
     'foot.code': 'Código no GitHub',
 
     'about.title': 'Sobre este site',
@@ -1272,6 +1273,7 @@ export const STRINGS = {
     'foot.project': 'A project by the Æterni Anima collective',
     'foot.credit': 'Texts from Nossa Irmandade and O Livro da Floresta. The hymns belong to those who received them.',
     'foot.about': 'About this site',
+    'foot.livro': 'https://www.livrodafloresta.com/en/',
     'foot.code': 'Code on GitHub',
 
     'about.title': 'About this site',

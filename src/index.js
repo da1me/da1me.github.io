@@ -235,6 +235,7 @@ function translate () {
   box.placeholder = t('search.placeholder')
   $('savedLink').title = t('saved.title')
   $('toTop').title = t('nav.top')
+  $('livroLink').href = t('foot.livro')
   $('langBtn').textContent = t('lang.short')
   $('langBtn').title = t('lang.switch')
   $('langBtn').setAttribute('aria-label', t('lang.switch'))
