@@ -1,11 +1,11 @@
 // The corpus as a whole: what passes from one hymnal to another, how the hymns rhyme and
 // who they speak to, and where each hymnal and person stands.
 import { h, fill, icon, rich, typeset } from '../dom.js'
-import { t, num } from '../i18n.js'
-import { loadStudy, loadPeople } from '../data.js'
+import { t, num, getLang } from '../i18n.js'
+import { loadStudy, loadPeople, loadSky } from '../data.js'
 import { written } from '../lexicon.js'
 import { MEASURES } from '../stats.js'
-import { hymnalLink, personLink, searchLink, wordLink, compareLink, peopleLink, homeLink, joinLink } from '../links.js'
+import { hymnalLink, personLink, searchLink, wordLink, compareLink, peopleLink, homeLink, joinLink, skyLink } from '../links.js'
 import { barList, curve, scatter, tableView } from '../charts.js'
 import { whose } from './parts.js'
 
@@ -63,6 +63,20 @@ function vocabulary ({ coverage }) {
       points.filter(([n]) => [20, 40, 100, 200, 300, 500, 700, 1000].includes(n)).map(([n, share]) => [num(n), `${num(share, 1)}%`])))
 }
 
+/** How often each criterion of the constellation knows a hymnal by half of it. */
+function criteria ({ tested }) {
+  const list = Object.entries(tested).sort((a, b) => b[1].share - a[1].share)
+  return part('criterios', t('study.criteria', t(`sky.by.${list[0][0]}`).toLowerCase()), t('study.criteriaNote', list[0][1].halves),
+    h('div', { class: 'wide-bars' }, barList(list.map(([name, { share }]) => ({
+      label: t(`sky.by.${name}`),
+      small: t(`sky.why.${name}`),
+      lang: getLang() === 'en' ? 'en' : 'pt-BR',
+      value: share,
+      text: `${num(share)}%`,
+      href: skyLink(name)
+    })), { most: 100 })))
+}
+
 /** Hymnals or people on two measures of the reader's choice. */
 function explorer ({ index }, { measures }, { people }) {
   const groups = {
@@ -97,7 +111,7 @@ function explorer ({ index }, { measures }, { people }) {
 }
 
 export async function studyView (app) {
-  const [study, everyone] = await Promise.all([loadStudy(), loadPeople()])
+  const [study, everyone, sky] = await Promise.all([loadStudy(), loadPeople(), loadSky()])
   const { totals, findings } = app.index
   return {
     title: t('nav.study'),
@@ -111,6 +125,7 @@ export async function studyView (app) {
         h('a', { class: 'btn', href: homeLink('constelacao') }, t('nav.sky')))),
     node: h('div', { class: 'study' },
       verses(study, findings),
+      criteria(sky),
       explorer(app, study, everyone),
       rhymes(study),
       voices(study),

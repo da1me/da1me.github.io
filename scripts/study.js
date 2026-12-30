@@ -207,5 +207,5 @@ export function wordNetwork (main, count, most = 90) {
     const expected = (seen[a] * seen[b]) / stanzas
     return { a, b, n, score: (n - expected) / Math.sqrt(expected + 1) }
   }).filter(x => x.n > 9 && x.score > 2).sort((x, y) => y.score - x.score)
-  return { nodes: chosen.map(w => [w, count(w), themeOf(w)]), pairs }
+  return { nodes: chosen.map(w => [w, count(w), themeOf(w)]), pairs, placeOf: w => at.get(single.get(w) || w) }
 }

@@ -25,7 +25,8 @@ export function parseRoute (hash) {
     return { name: 'missing' }
   }
   const [first, key, at, ...rest] = parts
-  const within = new URLSearchParams(query).get('em') || ''
+  const asked = new URLSearchParams(query)
+  const within = asked.get('em') || ''
   if (first === 'busca') return { name: 'search', q: parts.slice(1).join('/'), key: within }
   if (!first) return { name: 'home' }
   if (rest.length) return { name: 'missing' }
@@ -37,7 +38,7 @@ export function parseRoute (hash) {
   if (first === 'participe' && !at) return { name: 'commons', section: key, about: within }
   if (first === 'comparar') return { name: 'compare', a: key || '', b: at || '' }
   if (key) return { name: 'missing' }
-  if (SECTIONS.includes(first)) return { name: 'home', section: first }
+  if (SECTIONS.includes(first)) return { name: 'home', section: first, ...(asked.get('por') && { by: asked.get('por') }) }
   if (first === 'estudo') return { name: 'study' }
   if (first === 'pessoas') return { name: 'people' }
   if (first === 'favoritos') return { name: 'saved' }

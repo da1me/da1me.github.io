@@ -9,6 +9,9 @@ import { fold, cleanText, hymnalKey } from '../src/text.js'
 import { inOrder } from '../src/links.js'
 import { groupLines } from '../src/bars.js'
 import { MEASURES } from '../src/stats.js'
+import { portrait } from '../src/portrait.js'
+import { random } from '../scripts/analysis.js'
+import { CRITERIA as LIKENESS } from '../scripts/criteria.js'
 
 const built = fs.existsSync('hinos/site/index.json')
 const options = { skip: built ? false : 'run `npm run build` first' }
@@ -117,15 +120,49 @@ test('every person has as many hymns as announced, and links to people that exis
 })
 
 test('every star has a place, and every line joins two of them', options, () => {
-  const sky = read('sky')
-  const { people } = read('people')
-  assert.equal(sky.hymnals.xy.length, index.hymnals.length)
-  assert.deepEqual(sky.people.nodes.filter(([k]) => !people.some(p => p.k === k)), [])
-  Object.entries(sky).forEach(([kind, { xy, ties, nodes = xy }]) => {
-    assert.equal(xy.length, nodes.length, kind)
-    xy.flat().forEach(v => assert.ok(Number.isFinite(v), kind))
-    ties.forEach(([a, b]) => assert.ok(xy[a] && xy[b] && a !== b, kind))
-  })
+  const { hymnals, people, words } = read('sky')
+  const skies = read('skies')
+  const known = read('people').people
+  assert.deepEqual(people.nodes.filter(([k]) => !known.some(p => p.k === k)), [])
+  const check = (name, stars, { xy, ties }) => {
+    assert.equal(xy.length, stars, name)
+    xy.flat().forEach(v => assert.ok(Number.isFinite(v), name))
+    assert.ok(ties.length, name)
+    ties.forEach(([a, b]) => assert.ok(xy[a] && xy[b] && a !== b, name))
+    // A star that has lines keeps one, however few are asked for.
+    const [tied, shown] = [ties, ties.filter(([, , , rank]) => rank < 1)].map(list => new Set(list.flatMap(([a, b]) => [a, b])))
+    assert.equal(shown.size, tied.size, name)
+  }
+  check('hymnals', index.hymnals.length, hymnals)
+  check('people', people.nodes.length, people)
+  check('words', words.nodes.length, words)
+  assert.deepEqual(Object.keys(skies.hymnals), LIKENESS.slice(1))
+  assert.deepEqual(Object.keys(skies.people), [...LIKENESS.slice(1), 'offered'])
+  assert.deepEqual(Object.keys(skies.words), ['use', 'rhyme'])
+  Object.entries(skies.hymnals).forEach(([name, map]) => check(name, index.hymnals.length, map))
+  Object.entries(skies.people).forEach(([name, map]) => check(name, people.nodes.length, map))
+  Object.entries(skies.words).forEach(([name, map]) => check(name, (map.nodes || words.nodes).length, map))
+})
+
+test('the constellation opens on the criterion that knows a hymnal best', options, () => {
+  const { tested } = read('sky')
+  assert.deepEqual(Object.keys(tested).sort(), [...LIKENESS].sort())
+  const shares = LIKENESS.map(name => tested[name].share)
+  assert.equal(shares[0], Math.max(...shares))
+  // By luck it would be less than 1%, as the page says.
+  LIKENESS.forEach(name => assert.ok(tested[name].halves > 100 && tested[name].share > 5, name))
+})
+
+test('hymns drawn by lot do not seem to have anything of their own', options, () => {
+  const search = createSearch(read('search'))
+  const docs = [...new Map(search.docs.filter(doc => !doc.lang).map(doc => [doc.folded, doc])).values()]
+  const rnd = random(5)
+  const draws = [10, 40, 200].flatMap(size => Array.from({ length: 12 }, () =>
+    portrait(docs.map(doc => [rnd(), doc]).sort((a, b) => a[0] - b[0]).slice(0, size).map(([, doc]) => doc), docs)))
+  assert.ok(draws.filter(x => x.words.length || x.topics.length).length <= 5)
+  // And a real search does.
+  const found = new Set(search.find('sol lua').matches.map(x => `${x.h} ${x.i}`))
+  assert.ok(portrait(docs.filter(doc => found.has(`${doc.h} ${doc.i}`)), docs, { skip: ['sol', 'lua'] }).words.some(([w]) => w === 'estrelas'))
 })
 
 test('every hymnal has a line to another in the constellation', options, () => {
@@ -134,6 +171,7 @@ test('every hymnal has a line to another in the constellation', options, () => {
   assert.deepEqual(index.hymnals.filter((x, h) => !tied.has(h)).map(x => x.k), [])
   // Those without a likeness of their own say what the line stands for instead.
   ties.forEach(([a, b, , , shared, sort]) => assert.equal(typeof shared === 'number', sort === 1, `${a} ${b}`))
+  ties.forEach(([a, b, , , , , agree]) => assert.ok(agree >= 0 && agree <= LIKENESS.length, `${a} ${b}`))
 })
 
 test('a shared verse is found in as many hymns as the study says', options, () => {

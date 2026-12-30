@@ -1,5 +1,5 @@
 // The analysis behind the site: telling originals from translations, spotting
-// repeated hymns, and measuring what sets a hymnal apart or makes two alike.
+// repeated hymns, and measuring what sets a hymnal apart.
 import { words, fold } from '../src/text.js'
 import { VARIANTS, isStopWord, isEnglishStopWord, themeOf, themeOfEnglish, THEMES } from '../src/lexicon.js'
 import { logOdds } from '../src/stats.js'
@@ -267,69 +267,6 @@ export function distinctiveWords (groups) {
   groups.forEach(g => { g.distinctive = g.distinctive.sort((a, b) => b[2] - a[2]).slice(0, 80) })
 }
 
-/**
- * How alike two groups of hymns are: whether they lean towards, and away from, the same
- * words. Plain vocabulary overlap mostly finds the longest hymnals. This finds other
- * hymnals by the same person three times as reliably.
- *
- * `groups` are lists of hymns. The words of a hymn in English are turned into Portuguese
- * by `translate`, and measured against the other hymns in English, so that what is
- * compared is the meaning and not the language.
- *
- * Groups with fewer than `least` words are left out. Even one hymn, about 40 words, finds
- * the hymnal it was taken from 16% of the time, against 1% by chance; three hymns, 30%.
- */
-export function compareGroups (groups, translate, least = 150) {
-  const tongues = ['pt', 'en']
-  const total = { pt: new Map(), en: new Map() }
-  const size = { pt: 0, en: 0 }
-  const spread = new Map()
-  const sides = groups.map(list => {
-    const side = { counts: new Map(), pt: 0, en: 0 }
-    list.forEach(({ tongue, counts }) => {
-      if (!tongues.includes(tongue)) return
-      counts.forEach((c, w) => (tongue === 'en' ? translate(w) : [[w, 1]]).forEach(([word, p]) => {
-        bump(side.counts, word, c * p)
-        bump(total[tongue], word, c * p)
-        side[tongue] += c * p
-      }))
-    })
-    tongues.forEach(t => { size[t] += side[t] })
-    side.counts.forEach((_, w) => bump(spread, w))
-    return side
-  })
-
-  const vocabulary = [...spread.keys()].filter(w => spread.get(w) > 2)
-  sides.forEach(side => {
-    const lean = vocabulary.map(w => {
-      const expected = sum(tongues.map(t => (size[t] ? (side[t] * (total[t].get(w) || 0)) / size[t] : 0)))
-      return ((side.counts.get(w) || 0) - expected) / Math.sqrt(expected + 1)
-    })
-    const length = Math.sqrt(sum(lean.map(v => v * v))) || 1
-    side.lean = lean.map(v => v / length)
-    side.enough = side.pt + side.en >= least
-  })
-
-  const pairs = []
-  sides.forEach((a, i) => {
-    if (!a.enough) return
-    for (let j = i + 1; j < sides.length; j++) {
-      const b = sides[j]
-      if (!b.enough) continue
-      let score = 0
-      const shared = []
-      a.lean.forEach((v, k) => {
-        const part = v * b.lean[k]
-        score += part
-        if (v > 0 && b.lean[k] > 0) shared.push([vocabulary[k], part])
-      })
-      shared.sort((p, q) => q[1] - p[1])
-      pairs.push({ a: i, b: j, score, shared: shared.slice(0, 4).map(([w]) => w) })
-    }
-  })
-  return pairs.sort((p, q) => q.score - p.score)
-}
-
 const themeCount = (x, find) => {
   const found = Object.fromEntries(Object.keys(THEMES).map(t => [t, 0]))
   let total = 0
@@ -390,8 +327,8 @@ export function variety (hymns, span = 500) {
 
 /* ------------------------------------------------------------ constellation */
 
-/** Repeatable random numbers, so every build draws the same sky. */
-function random (seed) {
+/** Repeatable random numbers, so every build draws the same sky and tests it the same way. */
+export function random (seed) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
@@ -401,55 +338,84 @@ function random (seed) {
 }
 
 /**
- * Place the hymnals on a map: linked ones pull together, all others push apart.
- * Returns positions between 0 and 1.
+ * Place the stars on a map: linked ones pull together, all others push apart. Returns
+ * positions between 0 and 1. `from` are the positions on another map of the same stars, so
+ * that going from one map to the other moves each star as little as it can.
  */
-export function layoutMap (count, links, ratio = 1.7) {
+export function layoutMap (count, links, from, ratio = 1.7) {
   const rnd = random(7)
-  const points = Array.from({ length: count }, () => ({ x: (rnd() - 0.5) * ratio, y: rnd() - 0.5 }))
+  const x = new Float64Array(count)
+  const y = new Float64Array(count)
+  for (let i = 0; i < count; i++) {
+    x[i] = ((from ? from[i][0] : rnd()) - 0.5) * ratio
+    y[i] = (from ? from[i][1] : rnd()) - 0.5
+  }
+  const moveX = new Float64Array(count)
+  const moveY = new Float64Array(count)
   const ideal = Math.sqrt(ratio / count)
 
   const steps = 900
   for (let step = 0; step < steps; step++) {
     const heat = 0.06 * (1 - step / steps) ** 1.5
-    const move = points.map(() => [0, 0])
-    points.forEach((p, i) => {
-      points.forEach((q, j) => {
-        if (i === j) return
-        const dx = p.x - q.x
-        const dy = p.y - q.y
-        const d = Math.hypot(dx, dy) || 1e-4
-        const push = (ideal * ideal) / d
-        move[i][0] += (dx / d) * push
-        move[i][1] += (dy / d) * push
-      })
-      move[i][0] -= p.x * 0.35
-      move[i][1] -= p.y * 0.35 * ratio
-    })
+    for (let i = 0; i < count; i++) {
+      moveX[i] = -x[i] * 0.35
+      moveY[i] = -y[i] * 0.35 * ratio
+    }
+    // `force` for each unit of distance: positive pushes the two apart.
+    const apply = (i, j, dx, dy, force) => {
+      moveX[i] += dx * force
+      moveY[i] += dy * force
+      moveX[j] -= dx * force
+      moveY[j] -= dy * force
+    }
+    for (let i = 0; i < count; i++) {
+      for (let j = i + 1; j < count; j++) {
+        const dx = x[i] - x[j]
+        const dy = y[i] - y[j]
+        apply(i, j, dx, dy, (ideal * ideal) / Math.max(dx * dx + dy * dy, 1e-8))
+      }
+    }
     links.forEach(({ a, b, weight }) => {
-      const dx = points[a].x - points[b].x
-      const dy = points[a].y - points[b].y
-      const d = Math.hypot(dx, dy) || 1e-4
-      const pull = ((d * d) / ideal) * weight
-      move[a][0] -= (dx / d) * pull
-      move[a][1] -= (dy / d) * pull
-      move[b][0] += (dx / d) * pull
-      move[b][1] += (dy / d) * pull
+      const dx = x[a] - x[b]
+      const dy = y[a] - y[b]
+      apply(a, b, dx, dy, -(Math.sqrt(dx * dx + dy * dy) / ideal) * weight)
     })
-    points.forEach((p, i) => {
-      const [mx, my] = move[i]
-      const d = Math.hypot(mx, my) || 1
-      p.x += (mx / d) * Math.min(d, heat)
-      p.y += (my / d) * Math.min(d, heat)
-    })
+    for (let i = 0; i < count; i++) {
+      const d = Math.sqrt(moveX[i] * moveX[i] + moveY[i] * moveY[i]) || 1
+      const step = Math.min(d, heat) / d
+      x[i] += moveX[i] * step
+      y[i] += moveY[i] * step
+    }
   }
 
-  const range = key => {
-    const list = points.map(p => p[key])
-    const low = Math.min(...list)
-    return [low, Math.max(...list) - low || 1]
+  // The linked ones fill the map. The others, which would fly far from them, go where there
+  // is the most room, with a margin for them to be mostly around.
+  const linked = [...new Set(links.flatMap(({ a, b }) => [a, b]))]
+  const alone = Array.from({ length: count }, (_, i) => i).filter(i => !linked.includes(i))
+  const margin = Math.min(0.12, alone.length / 100)
+  const scaled = list => {
+    const values = linked.map(i => list[i])
+    const low = Math.min(...values)
+    const size = Math.max(...values) - low || 1
+    return i => margin + (1 - 2 * margin) * (list[i] - low) / size
   }
-  const [x0, w] = range('x')
-  const [y0, h] = range('y')
-  return points.map(p => [(p.x - x0) / w, (p.y - y0) / h])
+  const [across, down] = [scaled(x), scaled(y)]
+  const places = Array(count)
+  linked.forEach(i => { places[i] = [across(i), down(i)] })
+  alone.forEach(i => {
+    let most = -1
+    let best
+    for (let u = 0; u <= 1; u += 0.04) {
+      for (let v = 0; v <= 1; v += 0.04) {
+        let room = Infinity
+        for (const place of places) if (place) room = Math.min(room, Math.hypot((place[0] - u) * ratio, place[1] - v))
+        if (room > most) {
+          most = room
+          best = [u, v]
+        }
+      }
+    }
+    places[i] = best
+  })
+  return places
 }

@@ -48,7 +48,8 @@ function tellingWords (corpus, doc) {
     .slice(0, 8)
 }
 
-export function hymnStudy (app, hi, i) {
+/** `isOpen` is for a page that has nothing else to show. */
+export function hymnStudy (app, hi, i, { isOpen = false } = {}) {
   const body = h('div', { class: 'study-body' })
   const button = h('button', { class: 'btn', type: 'button', onclick: open }, t('hymn.study'))
   const section = h('section', { class: 'hymn-study' }, h('h2', null, t('hymn.studyTitle')), h('p', { class: 'small' }, t('hymn.studyNote')), button, body)
@@ -89,11 +90,13 @@ export function hymnStudy (app, hi, i) {
         h('a', { href: wordLink(a) }, written(a)), ' – ', h('a', { href: wordLink(b) }, written(b)))))),
       topics.length > 0 && part(t('nav.topics'), h('p', { class: 'chips' }, topics.map(id => topicChip(app, id)))))
     button.remove()
+    if (isOpen) return
     const first = body.querySelector('h3')
     first.setAttribute('tabindex', '-1')
     first.focus({ preventScroll: true })
   }
 
   button.prepend(icon('book', 18))
+  if (isOpen) open()
   return section
 }

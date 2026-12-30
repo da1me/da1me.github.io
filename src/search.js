@@ -335,3 +335,13 @@ export function highlight (text, result) {
   if (at < text.length) out.push([text.slice(at), false])
   return out
 }
+
+/**
+ * Tells whether a folded line, with a space at each end, has what was searched for: the
+ * whole phrase when some hymn has it, otherwise any of the words that say something.
+ */
+export function lineMatcher ({ terms, phrase, matches }) {
+  if (terms.length > 1 && matches.some(x => x.exact)) return line => line.includes(` ${phrase}`)
+  const telling = terms.some(t => !t.stop) ? terms.filter(t => !t.stop) : terms
+  return line => telling.some(t => t.needles.some(needle => line.includes(needle)))
+}

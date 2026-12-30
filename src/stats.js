@@ -248,3 +248,23 @@ export function closestPairs (docsA, docsB, all, most = 6) {
     return true
   }).slice(0, most)
 }
+
+const logs = [0]
+function logFactorial (n) {
+  for (let i = logs.length; i <= n; i++) logs.push(logs[i - 1] + Math.log(i))
+  return logs[n]
+}
+
+/** How likely it is that luck gives `n` or more hits in `tries`, when each has the chance `p`. */
+export function atLeast (n, tries, p) {
+  if (n <= 0 || p >= 1) return 1
+  if (p <= 0) return 0
+  let total = 0
+  for (let k = n; k <= tries; k++) {
+    const part = Math.exp(logFactorial(tries) - logFactorial(k) - logFactorial(tries - k) + k * Math.log(p) + (tries - k) * Math.log(1 - p))
+    total += part
+    // Past the middle the parts only shrink.
+    if (k > tries * p && part < total * 1e-6) break
+  }
+  return Math.min(1, total)
+}

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { parseRoute, wholeKey } from '../src/routes.js'
 import {
-  askLink, compareLink, homeLink, hymnalLink, hymnLink, joinLink, peopleLink, personLink, searchLink, studyLink, topicLink, wordLink,
+  askLink, compareLink, homeLink, hymnalLink, hymnLink, joinLink, peopleLink, personLink, searchLink, skyLink, studyLink, topicLink, wordLink,
   hymnId, personId, readId, wordId
 } from '../src/links.js'
 
@@ -16,6 +16,7 @@ test('every link leads back to what it names', () => {
     assert.deepEqual(parseRoute(searchLink(q, 'o-cruzeiro')), { name: 'search', q, key: 'o-cruzeiro' })
   }
   assert.deepEqual(parseRoute(searchLink('')), { name: 'search', q: '', key: '' })
+  assert.deepEqual(parseRoute(skyLink('verses')), { name: 'home', section: 'constelacao', by: 'verses' })
   assert.deepEqual(parseRoute(homeLink('assuntos')), { name: 'home', section: 'assuntos' })
   assert.deepEqual(parseRoute(topicLink('so-deus')), { name: 'topic', id: 'so-deus', key: '' })
   assert.deepEqual(parseRoute(topicLink('dor', 'o-cruzeiro')), { name: 'topic', id: 'dor', key: 'o-cruzeiro' })

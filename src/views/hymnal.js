@@ -7,6 +7,7 @@ import { hymnalLink, hymnLink, searchLink, homeLink, compareLink, inOrder } from
 import { strip } from '../charts.js'
 import { hymnList } from './hymnList.js'
 import { notes } from './notes.js'
+import { LIKENESS } from './sky.js'
 import { toLvr } from '../lvr.js'
 import { wordCloud, cloudImage } from '../cloud.js'
 import { favouriteButton, shareButton, missing, hymnTitle, personName, themeMeters, whose } from './parts.js'
@@ -197,9 +198,10 @@ function nearCard ({ index }, key, data) {
   if (!data.near.length) return null
   return h('section', { class: 'card' },
     h('h3', null, t('near.title')),
-    h('ul', { class: 'near', role: 'list' }, data.near.map(([i, shared]) => h('li', null,
+    h('ul', { class: 'near', role: 'list' }, data.near.map(([i, shared, agree]) => h('li', null,
       h('a', { href: hymnalLink(index.hymnals[i].k), lang: 'pt-BR' }, h('b', null, typeset(index.hymnals[i].t)), h('span', null, whose(index.hymnals[i]))),
-      h('small', null, t('shared', shared.map(written).join(', ')), ' ',
+      h('small', null, t('shared', shared.map(written).join(', ')),
+        agree > 1 && ` · ${t('sky.agree', { n: agree, of: LIKENESS.length })}`, ' ',
         h('a', { class: 'link', href: compareLink(key, index.hymnals[i].k) }, t('near.compare')))
     )))
   )

@@ -71,6 +71,19 @@ export function tokens (text) {
   return out
 }
 
+/** The word as these texts write it most: "coracao" is "coração". */
+export function spelling (texts, word) {
+  const wanted = fold(word)
+  const found = new Map()
+  texts.forEach(text => tokens(text).forEach(({ word: folded, start, end }) => {
+    if (folded !== wanted) return
+    const form = text.slice(start, end).toLowerCase()
+    found.set(form, (found.get(form) || 0) + 1)
+  }))
+  const [best] = [...found].sort((a, b) => b[1] - a[1])
+  return best ? best[0] : word
+}
+
 /** Stable key for a hymnal. Also used in saved favourites, so it must not change. */
 export function hymnalKey ({ title, person }) {
   return `${title}__${person}`

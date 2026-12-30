@@ -21,8 +21,9 @@ anything of yours to be corrected or taken down.
 
 | Page | What it shows |
 | --- | --- |
-| Constellation | Hymnals, people or words joined by what they have in common |
-| Study | Verses that pass from one person to another, rhymes, who the hymns speak as and to, the vocabulary, and a map of hymnals and people on any two measures |
+| Constellation | Hymnals, people or words joined by what they have in common, by the criterion you choose: way of singing, words, turn of phrase, line endings, shared verses, topics or hymns offered |
+| A search or a topic | Where and by whom it is sung, what else is in those hymns, who speaks in them and in what part of the hymn it comes. The hymns come after |
+| Study | Verses that pass from one person to another, rhymes, who the hymns speak as and to, the vocabulary, a test of the criteria of the constellation, and a map of hymnals and people on any two measures |
 | A word | Who sings it most, what it goes with and rhymes with, how it was translated, and every verse that has it |
 | A person | The hymns they received in every hymnal, their own words and who sings like them |
 | Side by side | The words and measures that tell two hymnals or people apart, and their closest hymns |
@@ -73,8 +74,10 @@ To try it, open <http://127.0.0.1:8092/> instead.
 | `scripts/corpus.js`, `scripts/freshen.js` | Join the two sources, clean the texts, and tell originals from translations |
 | `scripts/people.js` | Who received each hymn, with the different spellings of a name brought together |
 | `scripts/analysis.js`, `scripts/study.js` | The comparisons: distinctive words, themes, similarity, shared verses, rhymes, voices, and the dictionary learned from the translations |
+| `scripts/criteria.js` | The criteria of the constellation, and the test of how well each one knows a hymnal by half of it |
 | `scripts/buildCorpus.js` | Runs all of the above and writes `hinos/site/` |
 | `src/stats.js` | The statistics used both by the build and by the pages |
+| `src/portrait.js` | The study of the hymns found by a search: what sets them apart from the others |
 | `src/charts.js`, `src/constellation.js`, `src/cloud.js` | The charts, the constellations and the word clouds |
 | `src/` | The site's code, one file per page in `src/views/`. It is bundled into `scripts/dist/` |
 | `src/i18n.js` | Every sentence on the site, in Portuguese and English |
@@ -88,7 +91,7 @@ To try it, open <http://127.0.0.1:8092/> instead.
 `hinos/site/` and `scripts/dist/` are generated and stay out of git.
 
 The site loads a short list first (`hinos/site/index.json`), then each hymnal when
-someone opens it. The search, and the files behind the study (`sky.json`, `people.json`,
+someone opens it. The search, and the files behind the study (`sky.json`, `skies.json`, `people.json`,
 `study.json`, `words.json`), come only when a page needs them.
 
 ## Publish

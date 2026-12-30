@@ -542,3 +542,9 @@ export function topicsFor (query) {
   const typed = fold(query)
   return TOPIC_IDS.filter(id => ALL[id].asked.split(', ').includes(typed))
 }
+
+/** All the topics and names a hymn is on. `doc` is from createSearch. */
+export const topicsOf = doc => TOPIC_IDS.filter(id => onTopic(doc, id))
+
+/** Whether a folded text, with a space at each end, is on a topic. */
+export const speaksOf = (folded, id) => hits(folded, ALL[id].only || id).length > 0

@@ -4,28 +4,13 @@ import { h, fill, icon, typeset } from '../dom.js'
 import { t, num, getLang } from '../i18n.js'
 import { loadWords } from '../data.js'
 import { openCorpus } from '../corpus.js'
-import { fold, tokens } from '../text.js'
+import { fold, spelling } from '../text.js'
 import { glossOf, written } from '../lexicon.js'
-import { highlight } from '../search.js'
+import { highlight, lineMatcher } from '../search.js'
 import { companions, concordance, rhymesWith } from '../stats.js'
-import { askLink, hymnLink, hymnId, personLink, searchLink, studyLink, wordId } from '../links.js'
-import { barList } from '../charts.js'
+import { askLink, hymnLink, hymnId, searchLink, studyLink, wordId } from '../links.js'
 import { hymnTitle, wordChip } from './parts.js'
-
-const LEAST = 10 // hymns someone must have received, for a share of them to mean something
-
-/** The word as the hymns write it most: "coracao" is "coração". */
-function spelling (matches, word) {
-  const wanted = fold(word)
-  const found = new Map()
-  matches.forEach(({ text }) => tokens(text).forEach(({ word: folded, start, end }) => {
-    if (folded !== wanted) return
-    const form = text.slice(start, end).toLowerCase()
-    found.set(form, (found.get(form) || 0) + 1)
-  }))
-  const [best] = [...found].sort((a, b) => b[1] - a[1])
-  return best ? best[0] : word
-}
+import { placesCard, singers, whereMap } from './portrait.js'
 
 /** In alphabetical order, with those that have nothing there at the end. */
 const inOrder = (a, b) => !a - !b || a.localeCompare(b)
@@ -78,33 +63,6 @@ function verses (app, corpus, result, word) {
     list, more))
 }
 
-/** Who has the word in the largest share of their hymns. */
-function singers ({ main, people, authorOf }, result) {
-  const count = list => {
-    const out = new Map()
-    list.forEach(x => out.set(authorOf(x), (out.get(authorOf(x)) || 0) + 1))
-    return out
-  }
-  const all = count(main)
-  const here = count(result.matches)
-  const list = [...here]
-    .filter(([a, n]) => a >= 0 && all.get(a) >= LEAST && n > 1)
-    .map(([a, n]) => ({ person: people[a], n, of: all.get(a), share: Math.round((100 * n) / all.get(a)) }))
-    .sort((a, b) => b.share - a.share || b.n - a.n)
-    .slice(0, 10)
-  if (list.length < 3) return null
-  return h('section', { class: 'card' },
-    h('h2', null, t('word.people')),
-    h('p', { class: 'small' }, t('word.peopleNote', LEAST)),
-    barList(list.map(({ person, n, of, share }) => ({
-      label: person.t,
-      value: share,
-      text: `${num(share)}%`,
-      href: personLink(person.k),
-      tip: [`${num(share)}%`, t('word.outOf', { n, of })]
-    })), { most: 100 }))
-}
-
 export async function wordView (app, { word: asked }) {
   const [corpus, dictionary] = await Promise.all([openCorpus(), loadWords()])
   const typed = fold(asked)
@@ -118,9 +76,9 @@ export async function wordView (app, { word: asked }) {
         h('a', { class: 'btn btn-main', href: searchLink(asked) }, t('search.button')))
     }
   }
-  const byPlace = new Map(corpus.main.map(doc => [`${doc.h}.${doc.i}`, doc]))
-  result.docs = matches.map(x => byPlace.get(`${x.h}.${x.i}`))
-  const word = spelling(result.docs, typed)
+  result.docs = corpus.mainOf(matches)
+  const word = spelling(result.docs.map(doc => doc.text), typed)
+  const map = await whereMap(app, result.byHymnal, key => searchLink(word, key))
   const authors = new Set(matches.map(corpus.authorOf).filter(a => a >= 0)).size
   const near = companions(corpus.main, word).sort((a, b) => b[2] - a[2])
   const rhymes = rhymesWith(result.docs.filter(x => !x.lang), word).filter(([, n]) => n > 1).slice(0, 12)
@@ -141,12 +99,14 @@ export async function wordView (app, { word: asked }) {
     ),
     node: h('div', null,
       h('section', { class: 'band band-soft' }, h('div', { class: 'wrap split word-split' },
+        h('div', { class: 'word-map' }, map),
         h('div', { class: 'stack' },
-          singers(corpus, result),
+          singers(corpus, result.docs, t('word.people')),
           rhymes.length > 0 && h('section', { class: 'card' },
             h('h2', null, t('word.rhymes')), h('p', { class: 'small' }, t('word.rhymesNote')),
             h('p', { class: 'chips' }, rhymes.map(([w, n]) => wordChip(w, num(n), t('count.hymns', n)))))),
         h('div', { class: 'stack' },
+          placesCard(result.docs, lineMatcher(result)),
           near.length > 0 && h('section', { class: 'card' },
             h('h2', null, t('word.near')), h('p', { class: 'small' }, t('word.nearNote')),
             h('p', { class: 'chips' }, near.map(([w, n, times]) =>

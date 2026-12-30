@@ -274,8 +274,8 @@ function findings ({ index }) {
   ))
 }
 
-export async function homeView (app, { section }) {
-  const stars = sky(app)
+export async function homeView (app, { section, by }) {
+  const stars = sky(app, by)
   const today = daily(app)
   const back = h('div')
   const offline = keeper(app)
@@ -287,5 +287,11 @@ export async function homeView (app, { section }) {
     stars.section, topics(app), themes(app), findings(app), back, today.section, directory(app, offline), invitation())
   // Going straight to a section: let what is above it settle first.
   if (section) await Promise.race([Promise.all([stars.ready, today.ready]), new Promise(resolve => setTimeout(resolve, 1500))])
-  return { title: '', node, refresh }
+  let asked = by
+  const update = route => {
+    // The page is already here when a link asks for another criterion.
+    if (route.by && route.by !== asked) stars.choose(route.by)
+    asked = route.by
+  }
+  return { title: '', node, refresh, update }
 }

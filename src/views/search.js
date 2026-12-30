@@ -1,28 +1,19 @@
 import { h, fill, marked, typeset } from '../dom.js'
 import { t, num, getLang } from '../i18n.js'
-import { loadSearch, loadEnglishSearch, loadPeople } from '../data.js'
-import { createSearch, findHymnals, findPeople, highlight, numberQuery } from '../search.js'
+import { loadPeople } from '../data.js'
+import { hymnSearch, translationSearch } from '../corpus.js'
+import { findHymnals, findPeople, highlight, lineMatcher, numberQuery } from '../search.js'
 import { topicsFor } from '../topics.js'
 import { fold } from '../text.js'
 import { glossOf } from '../lexicon.js'
 import { hymnalLink, hymnLink, searchLink, hymnId, personLink, wordLink } from '../links.js'
 import { showMore, hymnTitle, topicChip, whose } from './parts.js'
-
-const engines = {}
-
-/** Each language is loaded and indexed once; after that, searching is instant. */
-function engine (lang, load, watch) {
-  const request = load(watch)
-  if (!engines[lang]) {
-    engines[lang] = request.then(data => createSearch(data, { titles: lang === 'pt' }))
-    engines[lang].catch(() => { delete engines[lang] })
-  }
-  return engines[lang]
-}
+import { hymnStudy } from './hymnStudy.js'
+import { hymnalProfile, isNamed, personProfile, studyHolder, studyOf } from './portrait.js'
 
 const engineFor = watch => Promise.all([
-  engine('pt', loadSearch, watch),
-  getLang() === 'en' ? engine('en', loadEnglishSearch) : null
+  hymnSearch(watch),
+  getLang() === 'en' ? translationSearch() : null
 ])
 
 /** Start loading while the visitor is still choosing what to type. */
@@ -70,11 +61,17 @@ export function facets ({ hymnals }, byHymnal, link) {
         typeset(hymnals[hi].t), h('small', null, num(n)))))
 }
 
-/** The search over every hymn as it was received. */
-export const hymnSearch = watch => engine('pt', loadSearch, watch)
-
-/** Every hymn, for the pages that look through all of them. */
-export const allHymns = watch => hymnSearch(watch).then(search => search.docs)
+/** From the top of a study to the hymns it is about. */
+export const toHymns = n => n > 0 && h('button', {
+  class: 'link',
+  type: 'button',
+  onclick: () => {
+    const heading = document.getElementById('hinos')
+    heading.setAttribute('tabindex', '-1')
+    heading.scrollIntoView()
+    heading.focus({ preventScroll: true })
+  }
+}, t('portrait.toHymns', n))
 
 export function searchView (app) {
   const { hymnals } = app.index
@@ -84,8 +81,10 @@ export function searchView (app) {
     [...hymnals].sort((a, b) => a.t.localeCompare(b.t, 'pt-BR')).map(x =>
       h('option', { value: x.k, lang: 'pt-BR' }, typeset(x.t))))
   const reset = h('a', { class: 'link', hidden: true }, t('hymnal.clear'))
-  const heading = h('div', { class: 'found-head' }, title, h('div', { class: 'row' }, scope, reset))
+  const jump = h('span')
+  const heading = h('div', { class: 'found-head' }, title, h('div', { class: 'row' }, jump, scope, reset))
   const body = h('div')
+  const study = studyHolder()
   const view = { title: t('nav.search'), node: h('div', { class: 'wrap found' }, heading, body), update }
   let shown
   let latest = 0
@@ -103,6 +102,8 @@ export function searchView (app) {
     if (!fold(q)) {
       shown = asked
       title.textContent = t('nav.search')
+      fill(jump)
+      study.ask(null)
       fill(body, h('p', { class: 'lead' }, t(chosen < 0 ? 'results.start' : 'results.scoped')),
         chosen < 0 && h('p', { class: 'chips' }, exampleLinks()))
       return
@@ -161,7 +162,7 @@ export function searchView (app) {
     else if (near.hymns.length) title.textContent = t('results.number')
     else if (near.hymnals.length) title.textContent = t('results.hymnals')
     else if (who.length) title.textContent = t('nav.people')
-    else title.textContent = t('results.none', q)
+    else title.textContent = t('results.none', asked)
 
     const gloss = getLang() === 'en' && usePt && first.terms.length === 1 && glossOf(first.terms[0].word)
     const list = (result, lang) => showMore(result.matches, 20, 40, row(result, lang), t('results.more'))
@@ -169,21 +170,49 @@ export function searchView (app) {
 
     const topics = chosen < 0 ? topicsFor(q) : []
 
+    // Whoever types a name wants to know of the person or the hymnal.
+    const person = who.find(p => isNamed(p.t, q))
+    const named = chosen < 0 && !near.hymns.length && near.hymnals.find(hi => isNamed(hymnals[hi].t, q))
+    const profiles = [person && (() => personProfile(app, person)), Number.isInteger(named) && (() => hymnalProfile(app, named))].filter(Boolean)
+    const others = who.filter(p => p !== person)
+    const only = count === 1 && first === pt && chosen < 0 && first.matches[0]
+    fill(jump, count > 1 && toHymns(count))
+    study.ask(count > 1 || profiles.length
+      ? async () => {
+        const made = await Promise.all([
+          ...profiles.map(make => make()),
+          count > 1 && studyOf(app, {
+            matches: first.matches,
+            byHymnal: first.byHymnal,
+            link: key => searchLink(q, key),
+            isMatch: first === pt && lineMatcher(first),
+            terms: first === pt ? first.terms : [],
+            hymnal: chosen,
+            everywhere: chosen < 0 ? first.byHymnal : (first === pt ? ptEngine : enEngine).find(q).byHymnal
+          })
+        ])
+        return h('div', { class: 'portrait-in' }, made.filter(Boolean))
+      }
+      : null, 300)
+
     fill(body,
       topics.length > 0 && h('p', { class: 'chips on-topic' }, h('span', null, t('results.topic')), topics.map(id => topicChip(app, id))),
       gloss && h('p', { class: 'lead' }, t('results.meaning', { word: first.terms[0].word, gloss })),
       single && h('p', { class: 'to-study' }, h('a', { class: 'btn', href: wordLink(single) }, t('results.study', single))),
-      who.length > 0 && h('p', { class: 'chips on-topic' }, h('span', null, t('results.people')), who.map(p =>
+      others.length > 0 && h('p', { class: 'chips on-topic' }, h('span', null, t('results.people')), others.map(p =>
         h('a', { class: 'chip', href: personLink(p.k), lang: 'pt-BR' }, p.t, h('small', null, num(p.n))))),
       count > 0 && first.corrected && h('p', { class: 'lead' }, t('results.corrected', first.corrected)),
       first === en && h('p', { class: 'lead' }, t('results.english')),
       nothing && h('p', { class: 'lead' }, t(chosen < 0 && /^[\d\s]+$/.test(q) ? 'results.start' : 'results.tip')),
       near.hymns.length > 0 && h('ul', { class: 'results', role: 'list' }, near.hymns.map(row(pt, 'pt-BR'))),
-      near.hymnals.length > 0 && h('ul', { class: 'found-hymnals', role: 'list' }, near.hymnals.map(hi => h('li', null,
+      study.node,
+      near.hymnals.some(hi => hi !== named) && h('ul', { class: 'found-hymnals', role: 'list' }, near.hymnals.filter(hi => hi !== named).map(hi => h('li', null,
         h('a', { href: hymnalLink(hymnals[hi].k), lang: 'pt-BR' },
           h('b', null, typeset(hymnals[hi].t)), h('span', null, `${whose(hymnals[hi])}, ${t('count.hymns', hymnals[hi].n)}`))))),
+      count > 1 && h('h2', { id: 'hinos' }, t('portrait.hymns', count)),
       chosen < 0 && facets(app.index, first.byHymnal, key => searchLink(q, key)),
       count > 0 && list(first, first === pt ? 'pt-BR' : 'en'),
+      only && hymnStudy(app, only.h, only.i, { isOpen: true }),
       !usePt && !useEn && pt.maybe.length > 0 && [
         h('h2', null, t('results.maybe')),
         h('ul', { class: 'results', role: 'list' }, pt.maybe.map(row(pt, 'pt-BR')))
