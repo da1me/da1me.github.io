@@ -4,7 +4,7 @@
 to study the Santo Daime hymns through text mining, statistics and exegesis: what brings
 hymnals, people and words together, and what sets each one apart.
 
-It covers 126 hymnals with 4,211 different hymns received by 230 people. 584 of the hymns
+It covers 123 hymnals with 4,039 different hymns received by 229 people. 581 of the hymns
 are translated into English. The texts come from [Nossa Irmandade](https://nossairmandade.com/) and
 [O Livro da Floresta](https://www.livrodafloresta.com/en/), and the hymns belong to those
 who received them.
@@ -112,14 +112,18 @@ npm run update -- a.json    # or read a copy already on this computer
 npm run build && npm test
 ```
 
-The address to download from is not public. It goes in `hinos/source.local.json`, which git
-ignores.
+The address to download from is not public. On a computer it goes in
+`hinos/source.local.json`, which git ignores. On GitHub it is in the secrets
+`HYMNS_MANIFEST` and `HYMNS_FILE`, which the workflow "Update the hymns" reads. Started by
+hand, in Actions or with `gh workflow run update.yml`, it brings in a newer file, tests the
+site and publishes it.
 
 A hymnal that is new in the file enters the site by itself, and one that leaves the file
 leaves the site. Those with no lyrics stay hidden until they have some.
 
 The update lists every hymn that is new, changed or gone. Read the list before publishing.
-Hymnals that are only in the 2024 copy stay as they were.
+Hymnals that are only in the 2024 copy stay as they were, except those in `NOT_SHOWN`
+(`scripts/corpus.js`), which the site leaves out.
 
 Saved favourites and notes point to a hymnal by its original title and person, and to a
 hymn by its position. The update keeps both, even when a hymnal is renamed or its hymns

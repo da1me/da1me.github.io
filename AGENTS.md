@@ -25,7 +25,8 @@ hand. Run `make b` to rebuild them after changing anything in `src/`, `scripts/`
   searching serve that: do not describe it as a site for reading and searching.
 - Credit the sources by name and link, and nothing more. What someone told us in private
   (where a file is, how or when it is made, what it lacks, who said what) stays out of the
-  site, the code, the README and the commit messages. Addresses go in `hinos/*.local.json`.
+  site, the code, the README and the commit messages. Addresses go in `hinos/*.local.json`
+  and in the repository's secrets.
 - Say only what the numbers support, and explain in "About" how a new one is made.
 - Every sentence shown on the site is in `src/i18n.js`, in both languages.
 - A new file that the browser loads must also be copied in the "Stage site" step of

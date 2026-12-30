@@ -1,0 +1,44 @@
+name: Update the hymns
+on:
+  workflow_dispatch: # by hand: the "Run workflow" button, or `gh workflow run update.yml`
+
+permissions:
+  contents: write # to commit hinos/livro.json
+  actions: write # to start pages.yml: a push made here does not start it
+
+concurrency: update-hymns
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - run: npm ci
+
+      # The log of a run is public, so it does not say what the update found.
+      - name: Bring in a newer file, if there is one
+        env:
+          HYMNS_MANIFEST: ${{ secrets.HYMNS_MANIFEST }}
+          HYMNS_FILE: ${{ secrets.HYMNS_FILE }}
+        run: npm run --silent update > /dev/null
+
+      - name: Build, test, commit and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet -- hinos/livro.json; then
+            echo "There is nothing newer."
+            exit
+          fi
+          npm run build
+          npm test
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Bring the hymns up to date" -- hinos/livro.json
+          git push
+          gh workflow run pages.yml --ref main

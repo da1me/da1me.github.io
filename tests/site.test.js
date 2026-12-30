@@ -12,6 +12,7 @@ import { MEASURES } from '../src/stats.js'
 import { portrait } from '../src/portrait.js'
 import { random } from '../scripts/analysis.js'
 import { CRITERIA as LIKENESS } from '../scripts/criteria.js'
+import { NOT_SHOWN } from '../scripts/corpus.js'
 
 const built = fs.existsSync('hinos/site/index.json')
 const options = { skip: built ? false : 'run `npm run build` first' }
@@ -58,11 +59,21 @@ test('saved favourites and notes still find their hymns', options, () => {
   const { hinarios } = JSON.parse(fs.readFileSync('hinos/td.json', 'utf8'))
   const saved = new Map(hinarios.map(x => [hymnalKey(x), x.hinos]))
   const corrected = new Set(['Flor em Botão'])
-  assert.equal(index.hymnals.filter(x => saved.has(x.k)).length, 64)
+  assert.equal(index.hymnals.filter(x => saved.has(x.k)).length, 64 - NOT_SHOWN.size)
   index.hymnals.forEach((x, h) => (saved.get(x.k) || []).forEach((old, i) => {
     const now = pages[h].hymns[i]
     if (fold(old.title) && !corrected.has(now.t)) assert.equal(fold(now.t), fold(cleanText(old.title)), `${x.k} ${i + 1}`)
   }))
+})
+
+test('a hymnal that is not shown is nowhere on the site', options, () => {
+  const known = new Set(JSON.parse(fs.readFileSync('hinos/td.json', 'utf8')).hinarios.map(hymnalKey))
+  const everything = fs.readdirSync('hinos/site').map(name => fs.readFileSync(`hinos/site/${name}`, 'utf8')).join('\n')
+  NOT_SHOWN.forEach(key => {
+    assert.ok(known.has(key), `${key} is not a hymnal`)
+    assert.ok(!everything.includes(key), key)
+    assert.ok(!fs.existsSync(`hinos/site/${key}.json`), key)
+  })
 })
 
 test('every stanza has as many bar marks as lines', options, () => {

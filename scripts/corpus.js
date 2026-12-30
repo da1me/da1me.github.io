@@ -9,6 +9,13 @@ import { freshen } from './freshen.js'
 // Accents missing or misplaced in the titles of the source.
 const ACCENTS = { Ceu: 'Céu', Cantico: 'Cântico', Hinario: 'Hinário', Froés: 'Fróes' }
 
+/** Hymnals of the 2024 copy that the site does not show. Take a key out to show it again. */
+export const NOT_SHOWN = new Set([
+  'luz-na-escuridao-padrinho-paulo-roberto',
+  'nova-alianca-padrinho-paulo-roberto',
+  'caminho-do-ceu-padrinho-paulo-roberto'
+])
+
 // The title of the next hymn sometimes trails the last stanza: "117. Jardim…"
 const isText = s => s.text && !/^\d{1,3}\. ?\S[^\n]*$/.test(s.text)
 
@@ -41,7 +48,7 @@ export function readCorpus (root) {
   const ours = new Set(known.map(h => h.key))
   const added = Object.entries(livro.hymnals).filter(([key]) => !ours.has(key))
     .map(([key, book]) => ({ key, title: book.t, person: book.p, url: `https://nossairmandade.com/hinario/${book.id}`, hinos: [] }))
-  const hymnals = [...known, ...added].map(h => ({
+  const hymnals = [...known, ...added].filter(h => !NOT_SHOWN.has(h.key)).map(h => ({
     // The key comes from the original title, even if the hymnal was renamed since:
     // saved favourites depend on it.
     key: h.key,

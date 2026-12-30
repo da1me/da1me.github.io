@@ -5,11 +5,13 @@
 //   npm run update             download the file if there is a newer one
 //   npm run update -- a.json   read a copy already on this computer
 //
-// Where to download it from is private: hinos/source.local.json, which git ignores, has
+// Where to download it from is private. On GitHub it comes from the secrets HYMNS_MANIFEST
+// and HYMNS_FILE. On a computer, hinos/source.local.json, which git ignores, has
 // { "manifest": address, "file": address }.
 import fs from 'node:fs'
 import crypto from 'node:crypto'
 import { hymnalKey } from '../src/text.js'
+import { NOT_SHOWN } from './corpus.js'
 import { readLivro, changes } from './livro.js'
 
 const SOURCE = 'hinos/source.local.json'
@@ -24,12 +26,16 @@ async function get (address) {
   return Buffer.from(await response.arrayBuffer())
 }
 
+function addresses () {
+  const { HYMNS_MANIFEST: manifest, HYMNS_FILE: file } = process.env
+  if (manifest && file) return { manifest, file }
+  if (fs.existsSync(SOURCE)) return read(SOURCE)
+  console.error(`${SOURCE} is not on this computer. To read a copy: npm run update -- a.json`)
+  process.exit(1)
+}
+
 async function download () {
-  if (!fs.existsSync(SOURCE)) {
-    console.error(`${SOURCE} is not on this computer. To read a copy: npm run update -- a.json`)
-    process.exit(1)
-  }
-  const source = read(SOURCE)
+  const source = addresses()
   const manifest = JSON.parse(await get(source.manifest))
   if (manifest.sha256 === previous.version) return null
   const file = await get(source.file)
@@ -68,5 +74,5 @@ fs.writeFileSync(TARGET, `{"version":${line(latest.version)},"hymnals":{\n${book
 const list = (title, items) => items.length && console.log(`\n${title}\n${items.map(x => `  ${x}`).join('\n')}`)
 console.log(`${Object.keys(hymnals).length} hymnals.`)
 list('Changed:', changes(previous.hymnals, hymnals))
-list('In the 2024 copy but not in the file (they stay as they were; find out why):', absent)
+list('In the 2024 copy but not in the file (they stay as they were; find out why):', absent.filter(key => !NOT_SHOWN.has(key)))
 console.log('\nLook at the changes with `git diff --stat hinos/livro.json`, then run `npm run build && npm test`.')
