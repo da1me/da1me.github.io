@@ -82,8 +82,13 @@ export function share (title) {
     navigator.share({ title, url }).catch(() => { /* closed without sharing */ })
     return
   }
-  const copied = navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject(new Error('no clipboard'))
-  copied.then(() => toast(t('share.copied')), () => toast(t('share.failed')))
+  copy(url, t('share.copied'), t('share.failed'))
+}
+
+/** Copy `text` and say whether it worked. */
+export function copy (text, done, failed) {
+  const copied = navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject(new Error('no clipboard'))
+  copied.then(() => toast(done), () => toast(failed))
 }
 
 export function download (blob, filename) {

@@ -20,6 +20,7 @@ import { compareView } from './views/compare.js'
 import { hideTip } from './charts.js'
 import { aboutView } from './views/about.js'
 import { toolsView } from './views/tools.js'
+import { supportView } from './views/support.js'
 import { commonsView } from './views/commons.js'
 import { failure, missing, refreshSaved } from './views/parts.js'
 
@@ -40,6 +41,7 @@ const views = {
   commons: commonsView,
   about: aboutView,
   tools: toolsView,
+  support: supportView,
   missing
 }
 

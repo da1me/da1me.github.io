@@ -39,6 +39,11 @@ analysis or anything else, and vote requests up or down. Hymns, hymnals and peop
 notes: they are private, and whoever wants to can share theirs for others to read and vote
 on. Reading needs no account; publishing and voting need one with a confirmed email.
 
+## Support
+
+The site is free and has no ads. [Apoie o Entre Folhas](https://da1me.github.io/#/apoie)
+shows how to help keep it going.
+
 ## Run it on your computer
 
 You need Node 22 or newer.

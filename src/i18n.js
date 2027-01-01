@@ -622,6 +622,24 @@ export const STRINGS = {
     'foot.livro': 'https://www.livrodafloresta.com/',
     'foot.code': 'Código no GitHub',
 
+    'support.title': 'Apoie o Entre Folhas',
+    'support.lead': 'O Entre Folhas é gratuito e sem anúncios, e seu código é público. Se este estudo serve a você ou à sua irmandade, você pode ajudar a mantê-lo.',
+    'support.hymns': 'A doação é para o trabalho do site: fazer os estudos, programar e cuidar dos textos. Ela não paga pelos hinos, que pertencem a quem os recebeu, e tudo aqui continua aberto a todos.',
+    'support.sponsors': 'GitHub Sponsors',
+    'support.sponsorsNote': 'Uma vez ou todo mês, em dólares. A conta é de quem mantém o site, e o apoio vale para todo o trabalho aberto dessa pessoa. É preciso ter uma conta gratuita no GitHub.',
+    'support.sponsorsGo': 'Apoiar pelo GitHub',
+    'support.bitcoin': 'Bitcoin',
+    'support.bitcoinNote': 'Qualquer valor, para a carteira do coletivo Æterni Anima. Confira o endereço antes de enviar, porque não dá para desfazer.',
+    'support.qr': 'Código QR da carteira de Bitcoin',
+    'support.copy': 'Copiar endereço',
+    'support.copied': 'Endereço copiado',
+    'support.copyFailed': 'Não foi possível copiar o endereço',
+    'support.wallet': 'Abrir na carteira',
+    'support.bank': 'Transferência bancária',
+    'support.bankNote': 'Para uma transferência, ou para doar de outra forma, escreva para [aeterni.anima@gmail.com](mailto:aeterni.anima@gmail.com).',
+    'support.time': 'Sem dinheiro',
+    'support.timeNote': 'Também ajuda muito [enviar um hinário](#/participe/convite), [apontar um erro](https://github.com/da1me/da1me.github.io/issues), [pedir um estudo](#/participe) ou mostrar o site a quem canta.',
+
     'tools.title': 'Programas e acervos do Santo Daime',
     'tools.lead': 'Aplicativos, acervos e código em torno dos hinos e da doutrina, feitos por muitas pessoas. Cada um é de quem o fez.',
     'tools.list': [
@@ -715,6 +733,9 @@ export const STRINGS = {
       ]],
       ['Achou um erro?', [
         'Pode ser uma letra, uma tradução, um nome ou um número. [Conte para nós no GitHub](https://github.com/da1me/da1me.github.io/issues).'
+      ]],
+      ['Apoie', [
+        'O site é gratuito e sem anúncios. Se quiser ajudar a mantê-lo, veja [como apoiar](#/apoie).'
       ]],
       ['Seus dados', [
         'O site não usa cookies de rastreamento nem anúncios. Favoritos e notas ficam no seu navegador. No Safari e no iPhone, eles são apagados se você passar uma semana sem abrir o site.',
@@ -1333,6 +1354,24 @@ export const STRINGS = {
     'foot.livro': 'https://www.livrodafloresta.com/en/',
     'foot.code': 'Code on GitHub',
 
+    'support.title': 'Support Entre Folhas',
+    'support.lead': 'Entre Folhas is free and has no ads, and its code is public. If this study is of use to you or your community, you can help to keep it going.',
+    'support.hymns': 'A donation is for the work on the site: making the studies, programming and looking after the texts. It does not pay for the hymns, which belong to those who received them, and everything here stays open to all.',
+    'support.sponsors': 'GitHub Sponsors',
+    'support.sponsorsNote': 'Once or every month, in dollars. The account belongs to the person who maintains the site, and your support goes to all of their open work. You need a free GitHub account.',
+    'support.sponsorsGo': 'Support on GitHub',
+    'support.bitcoin': 'Bitcoin',
+    'support.bitcoinNote': 'Any amount, to the wallet of the Æterni Anima collective. Check the address before you send, because it cannot be undone.',
+    'support.qr': 'QR code of the Bitcoin wallet',
+    'support.copy': 'Copy address',
+    'support.copied': 'Address copied',
+    'support.copyFailed': 'Could not copy the address',
+    'support.wallet': 'Open in wallet',
+    'support.bank': 'Bank transfer',
+    'support.bankNote': 'For a transfer, or to give in another way, write to [aeterni.anima@gmail.com](mailto:aeterni.anima@gmail.com).',
+    'support.time': 'Without money',
+    'support.timeNote': 'It also helps a lot to [send a hymnal](#/participe/convite), [point out a mistake](https://github.com/da1me/da1me.github.io/issues), [ask for a study](#/participe) or show the site to those who sing.',
+
     'tools.title': 'Santo Daime software and archives',
     'tools.lead': 'Apps, archives and code around the hymns and the doctrine, made by many people. Each belongs to those who made it.',
     'tools.list': [
@@ -1426,6 +1465,9 @@ export const STRINGS = {
       ]],
       ['Found a mistake?', [
         'It may be a text, a translation, a name or a number. [Tell us on GitHub](https://github.com/da1me/da1me.github.io/issues).'
+      ]],
+      ['Support', [
+        'The site is free and has no ads. If you want to help keep it going, see [how to support it](#/apoie).'
       ]],
       ['Your data', [
         'The site has no tracking cookies and no ads. Favourites and notes stay in your browser. In Safari and on iPhones, they are deleted if you go a week without opening the site.',

@@ -44,5 +44,6 @@ export function parseRoute (hash) {
   if (first === 'favoritos') return { name: 'saved' }
   if (first === 'sobre') return { name: 'about' }
   if (first === 'programas') return { name: 'tools' }
+  if (first === 'apoie') return { name: 'support' }
   return { name: 'missing' }
 }
