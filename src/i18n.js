@@ -364,6 +364,8 @@ export const STRINGS = {
     'hymnal.words': 'Palavras deste hinário',
     'hymnal.lvr': 'Baixar em .lvr',
     'hymnal.lvrNote': 'Para abrir no aplicativo [O Livro da Floresta](https://www.livrodafloresta.com/), que funciona sem internet, ou no [editor de hinários](https://www.livrodafloresta.com/pt/editor/).',
+    'hymnal.print': '**Para imprimir este hinário:** baixe o arquivo .lvr e abra-o em [Hinário de papel](https://www.livrodafloresta.com/pt/hinario-de-papel/), no computador. Sai um PDF pronto, em A6 ou A4.',
+    'hymnal.chords.cruzeirinho-mestre-irineu': '**Para tocar:** há [cifras dos hinos 1 a 8](https://github.com/dancavolix/O-Cruzeirinho) no GitHub, em LaTeX.',
     'cloud.apart': 'O que o distingue',
     'cloud.common': 'As mais presentes',
     'cloud.apartNote': 'Aparecem aqui bem mais do que nos outros hinários.',
@@ -620,6 +622,57 @@ export const STRINGS = {
     'foot.livro': 'https://www.livrodafloresta.com/',
     'foot.code': 'Código no GitHub',
 
+    'tools.title': 'Programas e acervos do Santo Daime',
+    'tools.lead': 'Aplicativos, acervos e código em torno dos hinos e da doutrina, feitos por muitas pessoas. Cada um é de quem o fez.',
+    'tools.list': [
+      {
+        title: 'Hinos',
+        entries: [
+          ['Nossa Irmandade', 'https://nossairmandade.com/', 'Hinários com letras e gravações.'],
+          ['O Livro da Floresta', 'https://www.livrodafloresta.com/', 'Aplicativo para ler hinários sem internet, com um editor de hinários no site.'],
+          ['Hinário de papel', 'https://www.livrodafloresta.com/pt/hinario-de-papel/', 'Transforma um hinário em .lvr num PDF pronto para imprimir, em A6 ou A4. Para usar no computador.'],
+          ['Hinos do Santo Daime', 'https://www.hinosdosantodaime.com.br/hinarios', 'Hinários para ler no celular, também sem internet, e cifras para músicos.'],
+          ['hinosdosantodaimeoficial.com', 'https://hinosdosantodaimeoficial.com/', 'Hinários reunidos por quem os recebeu e por igreja.'],
+          ['Acervo de hinários da ICEFLU', 'https://hinos.santodaime.org/', 'Gravações de hinos e hinários.']
+        ]
+      },
+      {
+        title: 'Para aprender',
+        entries: [
+          ['DaimeLingo', 'https://gilplay.com/daimelingo/', 'Jogo gratuito, em inglês, que ensina o português do Brasil com versos dos hinos. Para Android e iPhone.']
+        ]
+      },
+      {
+        title: 'História e pesquisa',
+        entries: [
+          ['Centro de Documentação e Memória da ICEFLU', 'https://www.santodaime.org/', 'História da doutrina, biografias, fotos e documentos.'],
+          ['Mestre Irineu', 'https://www.mestreirineu.org/', 'Vida, fotos e obra completa de Raimundo Irineu Serra.'],
+          ['Bibliografia das religiões ayahuasqueiras brasileiras', 'https://maps.org/news/bulletin/bibliography-of-the-brazilian-ayahuasca-religions/', 'Levantamento de estudos publicado em 2007, em inglês.']
+        ]
+      },
+      {
+        title: 'Igrejas e comunidade',
+        entries: [
+          ['Daime Solidariedade', 'https://corrente-de-apoio-portal.vercel.app/pt', 'Rede de apoio a pessoas e projetos da irmandade.'],
+          ['Portal Integração ICEFLU', 'https://portal.santodaime.it/', 'Portal das igrejas do Santo Daime na Europa.'],
+          ['Santo Daime UNITED', 'https://santodaime.us/', 'Lista de igrejas nos Estados Unidos, ainda em construção.']
+        ]
+      },
+      {
+        title: 'Para quem programa',
+        entries: [
+          ['LVR', 'https://github.com/livrodafloresta/lvr', 'O formato de arquivo .lvr para hinários, e um conversor de PDF.'],
+          ['Hinário Publisher', 'https://github.com/livrodafloresta/hinario-publisher', 'O código do Hinário de papel.'],
+          ['Hymn PDF Generator', 'https://github.com/nitaibezerra/hymn_pdf_generator', 'Gera livros de hinos em PDF, em Python.'],
+          ['O Cruzeirinho', 'https://github.com/dancavolix/O-Cruzeirinho', 'Cifras dos primeiros hinos do Cruzeirinho do Mestre Irineu, em LaTeX.'],
+          ['Gestão de feitio', 'https://github.com/nitaibezerra/gestao-feitio', 'Aplicativo para organizar um feitio, que funciona sem internet.'],
+          ['Calendário do Santo Daime', 'https://github.com/CarlosEXJR/calendario---Santo-Daime', 'Aplicativo com as datas, os aniversários e as celebrações.']
+        ]
+      }
+    ],
+    'tools.add': 'Falta algum?',
+    'tools.addNote': '[Conte nos pedidos](#/participe) o nome, o endereço e o que faz. Se um destes é seu e você quer mudar ou retirar o que dizemos dele, escreva também.',
+
     'about.title': 'Sobre este site',
     'about.body': ({ hymns, hymnals, people, english }) => [
       ['', [
@@ -672,7 +725,8 @@ export const STRINGS = {
       ]],
       ['Para pesquisa', [
         'Em cada hinário há uma tabela com todas as palavras. O conjunto completo está em [um arquivo JSON de 3,5 MB](https://da1me.github.io/hinos/td.json), e o código que faz as contas está [no GitHub](https://github.com/da1me/da1me.github.io).',
-        'Cada hinário também pode ser baixado em .lvr, o [formato aberto](https://github.com/livrodafloresta/lvr) de O Livro da Floresta.'
+        'Cada hinário também pode ser baixado em .lvr, o [formato aberto](https://github.com/livrodafloresta/lvr) de O Livro da Floresta.',
+        'Reunimos também [programas e acervos do Santo Daime](#/programas).'
       ]]
     ]
   },
@@ -1020,6 +1074,8 @@ export const STRINGS = {
     'hymnal.words': 'Words of this hymnal',
     'hymnal.lvr': 'Download as .lvr',
     'hymnal.lvrNote': 'To open in the app [O Livro da Floresta](https://www.livrodafloresta.com/en/), which works offline, or in the [hymnal editor](https://www.livrodafloresta.com/en/editor/).',
+    'hymnal.print': '**To print this hymnal:** download the .lvr file and open it in [Paper hinário](https://www.livrodafloresta.com/en/paper-hinario/), on a computer. You get a PDF ready to print, in A6 or A4.',
+    'hymnal.chords.cruzeirinho-mestre-irineu': '**To play:** there are [chords for hymns 1 to 8](https://github.com/dancavolix/O-Cruzeirinho) on GitHub, in LaTeX.',
     'cloud.apart': 'What sets it apart',
     'cloud.common': 'Most present',
     'cloud.apartNote': 'These appear here far more than in the other hymnals.',
@@ -1276,6 +1332,57 @@ export const STRINGS = {
     'foot.livro': 'https://www.livrodafloresta.com/en/',
     'foot.code': 'Code on GitHub',
 
+    'tools.title': 'Santo Daime software and archives',
+    'tools.lead': 'Apps, archives and code around the hymns and the doctrine, made by many people. Each belongs to those who made it.',
+    'tools.list': [
+      {
+        title: 'Hymns',
+        entries: [
+          ['Nossa Irmandade', 'https://nossairmandade.com/', 'Hymnals with texts and recordings.'],
+          ['O Livro da Floresta', 'https://www.livrodafloresta.com/en/', 'An app for reading hymnals without internet, with a hymnal editor on its site.'],
+          ['Paper hinário', 'https://www.livrodafloresta.com/en/paper-hinario/', 'Turns a hymnal in .lvr into a PDF ready to print, in A6 or A4. For use on a computer.'],
+          ['Hinos do Santo Daime', 'https://www.hinosdosantodaime.com.br/hinarios', 'Hymnals to read on a phone, also without internet, and chords for musicians. In Portuguese.'],
+          ['hinosdosantodaimeoficial.com', 'https://hinosdosantodaimeoficial.com/', 'Hymnals arranged by who received them and by church. In Portuguese.'],
+          ['ICEFLU hymnal archive', 'https://hinos.santodaime.org/', 'Recordings of hymns and hymnals.']
+        ]
+      },
+      {
+        title: 'Learning',
+        entries: [
+          ['DaimeLingo', 'https://gilplay.com/daimelingo/', 'A free game that teaches Brazilian Portuguese with lines from the hymns. For Android and iPhone.']
+        ]
+      },
+      {
+        title: 'History and research',
+        entries: [
+          ['ICEFLU Documentation and Memory Centre', 'https://www.santodaime.org/', 'History of the doctrine, biographies, photos and documents. In Portuguese.'],
+          ['Mestre Irineu', 'https://www.mestreirineu.org/', 'Life, photos and complete work of Raimundo Irineu Serra. In Portuguese.'],
+          ['Bibliography of the Brazilian Ayahuasca Religions', 'https://maps.org/news/bulletin/bibliography-of-the-brazilian-ayahuasca-religions/', 'A survey of studies published in 2007.']
+        ]
+      },
+      {
+        title: 'Churches and community',
+        entries: [
+          ['Daime Solidariedade', 'https://corrente-de-apoio-portal.vercel.app/en', 'A network of support for people and projects of the fellowship.'],
+          ['Portal Integração ICEFLU', 'https://portal.santodaime.it/', 'Portal of the Santo Daime churches in Europe.'],
+          ['Santo Daime UNITED', 'https://santodaime.us/', 'A list of churches in the United States, still under construction.']
+        ]
+      },
+      {
+        title: 'For developers',
+        entries: [
+          ['LVR', 'https://github.com/livrodafloresta/lvr', 'The .lvr file format for hymnals, and a PDF converter.'],
+          ['Hinário Publisher', 'https://github.com/livrodafloresta/hinario-publisher', 'The code of Paper hinário.'],
+          ['Hymn PDF Generator', 'https://github.com/nitaibezerra/hymn_pdf_generator', 'Makes hymn books in PDF, in Python.'],
+          ['O Cruzeirinho', 'https://github.com/dancavolix/O-Cruzeirinho', 'Chords for the first hymns of Mestre Irineu’s Cruzeirinho, in LaTeX.'],
+          ['Gestão de feitio', 'https://github.com/nitaibezerra/gestao-feitio', 'An app for organising a feitio (the making of the Daime), which works without internet.'],
+          ['Calendário do Santo Daime', 'https://github.com/CarlosEXJR/calendario---Santo-Daime', 'An app with the dates, birthdays and celebrations.']
+        ]
+      }
+    ],
+    'tools.add': 'Is one missing?',
+    'tools.addNote': '[Tell us under Take part](#/participe) its name, its address and what it does. If one of these is yours and you want to change or remove what we say about it, write to us there too.',
+
     'about.title': 'About this site',
     'about.body': ({ hymns, hymnals, people, english }) => [
       ['', [
@@ -1328,7 +1435,8 @@ export const STRINGS = {
       ]],
       ['For research', [
         'Each hymnal has a table of all its words. The full collection is [a 3.5 MB JSON file](https://da1me.github.io/hinos/td.json), and the code behind the numbers is [on GitHub](https://github.com/da1me/da1me.github.io).',
-        'Each hymnal can also be downloaded as .lvr, the [open format](https://github.com/livrodafloresta/lvr) of O Livro da Floresta.'
+        'Each hymnal can also be downloaded as .lvr, the [open format](https://github.com/livrodafloresta/lvr) of O Livro da Floresta.',
+        'We also list [Santo Daime software and archives](#/programas).'
       ]]
     ]
   }

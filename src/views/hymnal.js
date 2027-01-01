@@ -66,14 +66,20 @@ function csv (list) {
 /** What downloads of this hymnal are called. */
 const fileName = hymnal => fold(hymnal.t).replace(/ /g, '-')
 
-/** The hymnal as a file for O Livro da Floresta, which shows and prints it. */
-const lvrFile = (hymnal, data) => h('p', { class: 'small take' },
-  h('button', {
-    class: 'btn',
-    type: 'button',
-    onclick: () => download(new Blob([JSON.stringify(toLvr(hymnal, data), null, 2)], { type: 'application/json' }), `${fileName(hymnal)}.lvr`)
-  }, icon('keep'), t('hymnal.lvr')),
-  h('span', null, rich(t('hymnal.lvrNote'))))
+/** Hymnals whose chords someone has written down. */
+const CHORDS = new Set(['cruzeirinho-mestre-irineu'])
+
+/** The hymnal as a file for O Livro da Floresta, and what else it is good for. */
+const takeAway = (hymnal, data) => h('div', { class: 'small' },
+  h('p', { class: 'take' },
+    h('button', {
+      class: 'btn',
+      type: 'button',
+      onclick: () => download(new Blob([JSON.stringify(toLvr(hymnal, data), null, 2)], { type: 'application/json' }), `${fileName(hymnal)}.lvr`)
+    }, icon('keep'), t('hymnal.lvr')),
+    h('span', null, rich(t('hymnal.lvrNote')))),
+  h('p', { class: 'take-more' }, rich(t('hymnal.print'))),
+  CHORDS.has(hymnal.k) && h('p', { class: 'take-more' }, rich(t(`hymnal.chords.${hymnal.k}`))))
 
 function cloudSection (key, hymnal, data) {
   const counted = countWords(data.hymns)
@@ -230,7 +236,7 @@ export async function hymnalView (app, { key }) {
   if (!hymnal) return missing()
   const data = await loadHymnal(key)
   const translated = data.hymns.filter(x => x.en && x.pt.length).length
-  const list = hymnList(key, data, lvrFile(hymnal, data))
+  const list = hymnList(key, data, takeAway(hymnal, data))
 
   return {
     title: hymnal.t,

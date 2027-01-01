@@ -13,6 +13,7 @@ export const personLink = key => `#/pessoa/${key}`
 export const wordLink = word => `#/palavra/${encodeURIComponent(word)}`
 export const studyLink = '#/estudo'
 export const peopleLink = '#/pessoas'
+export const toolsLink = '#/programas'
 /** Each side is a hymnal by its key, or a person by "p." and theirs. */
 export const compareLink = (a = '', b = '') => `#/comparar${a && `/${a}`}${b && `/${b}`}`
 export const topicLink = (id, key) => `#/assunto/${id}${key ? `?em=${key}` : ''}`

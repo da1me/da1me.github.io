@@ -26,6 +26,21 @@ test('the site uses every text, and every text it uses exists', () => {
     .forEach(([, key]) => assert.ok(key in pt, `missing: ${key}`))
 })
 
+test('the programs and archives are the same in both languages', () => {
+  const sizes = list => list.map(x => x.entries.length)
+  assert.deepEqual(sizes(en['tools.list']), sizes(pt['tools.list']))
+  for (const { 'tools.list': list } of [pt, en]) {
+    const entries = list.flatMap(x => x.entries)
+    entries.forEach(([name, href, note]) => {
+      assert.equal(new URL(href).protocol, 'https:', name)
+      assert.match(note, /\.$/, name)
+    })
+    assert.equal(new Set(entries.map(x => x[1])).size, entries.length)
+  }
+  const sites = list => list.flatMap(x => x.entries.map(([, href]) => new URL(href).host))
+  assert.deepEqual(sites(en['tools.list']), sites(pt['tools.list']))
+})
+
 test('numbers and plurals follow the language', () => {
   setLang('pt')
   assert.equal(num(2944), '2.944')

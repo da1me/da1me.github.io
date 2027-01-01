@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { parseRoute, wholeKey } from '../src/routes.js'
 import {
-  askLink, compareLink, homeLink, hymnalLink, hymnLink, joinLink, peopleLink, personLink, searchLink, skyLink, studyLink, topicLink, wordLink,
+  askLink, compareLink, homeLink, hymnalLink, hymnLink, joinLink, peopleLink, personLink, searchLink, skyLink, studyLink, toolsLink, topicLink, wordLink,
   hymnId, personId, readId, wordId
 } from '../src/links.js'
 
@@ -49,6 +49,7 @@ test('other addresses', () => {
   assert.equal(parseRoute('#favoritos').name, 'home')
   assert.equal(parseRoute('#/favoritos').name, 'saved')
   assert.equal(parseRoute('#/sobre').name, 'about')
+  assert.equal(parseRoute(toolsLink).name, 'tools')
   assert.equal(parseRoute('#/nada').name, 'missing')
   assert.equal(parseRoute('#/hinario').name, 'missing')
   assert.equal(parseRoute('#/assunto').name, 'missing')

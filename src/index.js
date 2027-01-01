@@ -19,6 +19,7 @@ import { peopleView, personView } from './views/person.js'
 import { compareView } from './views/compare.js'
 import { hideTip } from './charts.js'
 import { aboutView } from './views/about.js'
+import { toolsView } from './views/tools.js'
 import { commonsView } from './views/commons.js'
 import { failure, missing, refreshSaved } from './views/parts.js'
 
@@ -38,6 +39,7 @@ const views = {
   saved: savedView,
   commons: commonsView,
   about: aboutView,
+  tools: toolsView,
   missing
 }
 

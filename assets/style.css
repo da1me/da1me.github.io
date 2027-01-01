@@ -2622,6 +2622,10 @@ figure {
   font-size: 0.9375rem;
 }
 
+.catalogue {
+  max-width: 41rem;
+}
+
 .near small {
   color: var(--ink-3);
   font-size: 0.9375rem;
@@ -2950,6 +2954,10 @@ figure {
   gap: 0.6rem 1rem;
   align-items: center;
   margin-top: 1.75rem;
+}
+
+.take-more {
+  margin-top: 0.6rem;
 }
 
 .pairing {
