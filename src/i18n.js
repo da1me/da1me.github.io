@@ -631,6 +631,7 @@ export const STRINGS = {
           ['Nossa Irmandade', 'https://nossairmandade.com/', 'Hinários com letras e gravações.'],
           ['O Livro da Floresta', 'https://www.livrodafloresta.com/', 'Aplicativo para ler hinários sem internet, com um editor de hinários no site.'],
           ['Hinário de papel', 'https://www.livrodafloresta.com/pt/hinario-de-papel/', 'Transforma um hinário em .lvr num PDF pronto para imprimir, em A6 ou A4. Para usar no computador.'],
+          ['Estudo Fino', 'https://estudofino.org/', 'Hinários com letras, cifras e partituras, e busca por hino, hinário ou pessoa.'],
           ['Hinos do Santo Daime', 'https://www.hinosdosantodaime.com.br/hinarios', 'Hinários para ler no celular, também sem internet, e cifras para músicos.'],
           ['hinosdosantodaimeoficial.com', 'https://hinosdosantodaimeoficial.com/', 'Hinários reunidos por quem os recebeu e por igreja.'],
           ['Acervo de hinários da ICEFLU', 'https://hinos.santodaime.org/', 'Gravações de hinos e hinários.']
@@ -1341,6 +1342,7 @@ export const STRINGS = {
           ['Nossa Irmandade', 'https://nossairmandade.com/', 'Hymnals with texts and recordings.'],
           ['O Livro da Floresta', 'https://www.livrodafloresta.com/en/', 'An app for reading hymnals without internet, with a hymnal editor on its site.'],
           ['Paper hinário', 'https://www.livrodafloresta.com/en/paper-hinario/', 'Turns a hymnal in .lvr into a PDF ready to print, in A6 or A4. For use on a computer.'],
+          ['Estudo Fino', 'https://estudofino.org/', 'Hymnals with texts, chords and sheet music, and a search by hymn, hymnal or person. In Portuguese.'],
           ['Hinos do Santo Daime', 'https://www.hinosdosantodaime.com.br/hinarios', 'Hymnals to read on a phone, also without internet, and chords for musicians. In Portuguese.'],
           ['hinosdosantodaimeoficial.com', 'https://hinosdosantodaimeoficial.com/', 'Hymnals arranged by who received them and by church. In Portuguese.'],
           ['ICEFLU hymnal archive', 'https://hinos.santodaime.org/', 'Recordings of hymns and hymnals.']
